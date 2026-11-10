@@ -282,6 +282,25 @@ upload/proxy knobs through the environment. The module always runs one process;
 do not add workers. Install steps, the full option reference, and the
 environment-variable table live in [[Deployment]].
 
+### Compatibility policy
+
+Flake outputs, `services.matstat.*` options, the `MATSTAT_*` environment
+variables, the package layout, and the `stateDir` layout are public interfaces.
+An upgrade should work without editing `configuration.nix`:
+
+- New options always ship with a default that preserves current behavior; none
+  are required.
+- Renames keep the old option as a deprecated alias that warns for at least one
+  release. Old `MATSTAT_*` names stay readable by the app during the same
+  window.
+- Types may be widened, never narrowed, and existing defaults do not change
+  without a documented migration.
+- The module only ever adds missing directories and missing default config; it
+  never overwrites, moves, or deletes existing data.
+- Breaking changes are rare, approved deliberately, and documented in
+  [[Deployment]] (and [[Troubleshooting]] when you must act). The `nixpkgs`
+  channel is bumped in its own change, separate from feature work.
+
 ## Related
 
 - [[API Reference]] — routes, models, job shapes.
