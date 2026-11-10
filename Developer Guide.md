@@ -1,5 +1,290 @@
 # Developer Guide
 
-*Coming soon.*
+This guide is the map of the codebase: the FastAPI layer, the job and WebSocket
+infrastructure, the ffmpeg/HLS preview pipeline, the frontend module layout, and
+the test suite. It ends with the deployment packaging contract.
 
-This area covers developing and extending MatStat: the FastAPI web app architecture, job and WebSocket infrastructure, the ffmpeg/HLS preview pipeline, module conventions, and the test suite.
+> **Audience:** Developers contributing to MatStat. User workflows live in
+> [[User Manual]]; the HTTP surface is in [[API Reference]].
+
+## Repository layout
+
+```text
+scripts/
+├── helpers.py            # shared domain layer: configs, tagging, CSVs, stats
+├── web/
+│   ├── app.py            # FastAPI app, middleware, every route
+│   ├── auth.py           # password login + single-session cookies
+│   ├── jobs.py           # JobManager, JobContext, job pruning
+│   ├── ws.py             # WebSocket event hub + log bridge
+│   ├── ffmpeg.py         # run_ffmpeg, cancellation, FfmpegResult
+│   ├── transcode.py      # progressive HLS previews
+│   ├── tag.py            # chapter embedding for new matches
+│   ├── audit.py          # parse + rewrite tagged metadata
+│   ├── stats.py          # compile tagged videos into CSVs
+│   ├── team_eval.py      # Excel workbook generation
+│   ├── query.py          # QuerySpec + apply_query
+│   ├── search.py         # search + CSV export
+│   ├── clips.py          # find matches, cut reels
+│   ├── pca.py            # Pattern Map figures + PCA reels
+│   ├── trend.py          # per-match trend figures
+│   ├── configs.py        # pydantic models for the config editor
+│   └── static/
+│       ├── index.html
+│       ├── css/
+│       └── js/
+│           ├── app.js          # boot, tabs, config dialog, banner
+│           ├── components.js   # shared UI components
+│           ├── ws.js           # WebSocket client + log dock
+│           ├── login.js
+│           └── tabs/           # one module per tab
+cfg/                      # shipped config.json + example roster
+tests/                    # fast suite + Playwright smoke tests
+nix/                      # package.nix, module.nix, tests.nix
+flake.nix
+
+```
+
+`scripts/helpers.py` is intentionally the only place that knows the data
+formats. The web layer is orchestration: validate, queue a job, stream progress.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Browser
+        UI[SPA shell + tabs]
+        WS[WebSocket client]
+    end
+    subgraph FastAPI
+        MW[Auth / CSRF / size / security middleware]
+        API[Routes in app.py]
+        JM[JobManager<br/>4 worker threads]
+        HUB[EventHub]
+    end
+    subgraph Domain
+        H[helpers.py]
+        Q[query.py / QuerySpec]
+        FF[ffmpeg.py + transcode.py]
+    end
+    subgraph Storage
+        CFG[(cfg/)]
+        VID[(vids/)]
+        STAT[(stats/)]
+    end
+    UI -->|JSON / multipart| MW --> API
+    API --> JM
+    JM -->|JobContext| H
+    JM -->|events| HUB --> WS
+    API --> Q --> H
+    H --> FF
+    H --> CFG
+    H --> VID
+    H --> STAT
+```
+
+Requests are short: an endpoint validates input and either answers from disk or
+submits a job. Long work (tagging, compiling, reels, transcodes) runs in the
+thread pool so the event loop keeps serving HTTP and WebSocket traffic.
+
+## Request middleware
+
+`app.py` defines middleware in this order (FastAPI wraps the last-defined
+outermost):
+
+1. **Security headers** — `nosniff`, `DENY` framing, `no-referrer`, a strict
+   CSP, and HSTS over HTTPS. Defined last so it covers redirects and
+   short-circuit `401`/`403`/`413` responses.
+2. **Auth gate** — public paths pass; unauthenticated `/api/*` gets JSON `401`;
+   other paths redirect to `/login`. `/ws` authenticates itself because
+   WebSockets bypass HTTP middleware.
+3. **CSRF origin guard** — state-changing requests carrying an `Origin` must
+   match `Host`.
+4. **Request size guard** — rejects oversized bodies before multipart parsing.
+5. **No-stale-cache** — HTML/CSS/JS get `Cache-Control: no-cache`.
+
+Auth is enabled by default and fails fast when no password is configured.
+`MATSTAT_AUTH=off` disables the gate entirely and is for trusted machines only.
+
+## Job lifecycle
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as Route
+    participant J as JobManager
+    participant W as Worker thread
+    participant F as ffmpeg
+    B->>A: POST /api/tag
+    A->>J: submit("tag", fn)
+    J-->>B: {"job_id": "..."}
+    J->>W: run fn(JobContext)
+    W->>F: run_ffmpeg(..., cancel_event)
+    W-->>J: ctx.report(progress, message)
+    J-->>B: WS job_progress
+    W-->>J: result
+    J-->>B: WS job_finished
+    B->>A: GET /api/jobs/{id}
+    A-->>B: Job snapshot
+```
+
+`JobManager` is a `ThreadPoolExecutor` with four workers. Each job gets a
+`JobContext` for progress (`ctx.report`) and cancellation
+(`ctx.cancelled`, `ctx.cancel_event`). Job state is an immutable dataclass
+snapshot replaced under a lock. Finished jobs are pruned after five minutes.
+
+Cancellation is cooperative. ffmpeg jobs pass `ctx.cancel_event` into
+`run_ffmpeg`, so a cancel request terminates the child process instead of
+merely relabeling the job. Files written by a cancelled job are cleaned up by
+the job body where it matters (for example, clip work directories).
+
+Because everything is in memory, MatStat must run as **one process**. Do not add
+uvicorn workers; jobs, sessions, cancellation, and in-flight transcodes assume a
+single address space.
+
+## ffmpeg and HLS previews
+
+`scripts/web/ffmpeg.py` is the only place that shells out. `run_ffmpeg` is
+blocking, logs stderr, supports cancellation, and returns an `FfmpegResult`.
+Never call `subprocess` from a route.
+
+`transcode.py` builds progressive HLS previews in `tmp/preview/`:
+
+1. `prepare_hls` creates the workspace and removes stale segments.
+2. A `transcode` job writes `prog.m3u8` and `seg_NNNNN.ts`.
+3. The first request returns the playlist URL immediately; playback starts when
+   the first segment exists.
+4. In-flight transcodes are deduplicated with a locked map so two concurrent
+   requests cannot wipe the workspace.
+
+Previews are disposable. Deleting a video purges its preview; stale directories
+are safe to remove.
+
+## Domain layer
+
+- **Configs** — `LoadAppConfig`/`SaveAppConfig` and `LoadRoster`/`SaveRoster`
+  read and write `cfg/config.json` and `cfg/Wrestlers.json`. Unknown or invalid
+  values fall back to defaults where safe; writes are atomic and keep a backup.
+- **Tagging metadata** — `ChapterSequence`, `BuildTieEntry`, `BuildTagTitle`,
+  and `ParseTaggedName` are the single source of truth for chapter text and the
+  `wrestler / opponent (W)` title format.
+- **CSV shape** — `MakeFormattedDataFrame` and the `COL_*` constants define the
+  frame contract. Stored points are trusted on load; only legacy 9-column CSVs
+  are recomputed.
+- **Scoring** — `CalculateNetPoints`, `AdjustedNetPoints`, and the active
+  ruleset produce per-sequence points. Changing a ruleset never rewrites stored
+  rows; `manifest.json` exposes the mismatch as `stale`.
+- **Conflicts** — `ValidateMatchOutcomes` aborts a tabulation that would flip a
+  recorded result. `POST /api/compile-stats {"force": true}` is the explicit
+  override.
+
+### Querying
+
+Every filter path goes through `scripts/web/query.py`:
+
+```python
+QuerySpec(**body) → apply_query(df, spec, wrestler)
+```
+
+`QuerySpec` forbids unknown fields, so retired shapes fail with `422` instead of
+being ignored. `apply_query` delegates to `QueryBuilder`; with `origins` set it
+returns exactly those rows in order. Search, export, find, reels, and PCA reels
+all share it, which is what keeps their results consistent.
+
+## Frontend
+
+The SPA is plain ES modules — no framework, no bundler.
+
+- `index.html` holds the tab buttons, one `#<tab>-root` per tab, and the config
+  dialog. `app.py` strips the log and logout markup when those features are
+  disabled.
+- `app.js` boots the app, handles tab switching, loads config, owns the config
+  dialog, and keeps the ruleset provenance banner in sync.
+- `components.js` holds shared widgets: `el()`, `queryPanel()`, `checkList()`,
+  `filterList()`, `configCombo()`, `videoPlayer()`, `fetchJson()`,
+  `pollJob()`, and `showToast()`. Build DOM with `el()`; do not hand-write HTML.
+- `tabs/*.js` each export a `mount*(root)` function and own a state object.
+  They load options and configs on mount and listen for the
+  `configs-updated` window event.
+- `ws.js` maintains the WebSocket and renders the optional log dock.
+
+Tab ids:
+
+| Tab | `data-tab` | Root | Module |
+| --- | --- | --- | --- |
+| Log Match | `tag-film` | `#tag-film-root` | `tabs/tag_film.js` |
+| Tabulate & Report | `team-eval` | `#team-eval-root` | `tabs/team_eval.js` |
+| Combine Clips | `combine-clips` | `#combine-clips-root` | `tabs/combine_clips.js` |
+| Search | `search` | `#search-root` | `tabs/search.js` |
+| Pattern Map | `pca` | `#pca-root` | `tabs/pca.js` |
+| Trends | `trend` | `#trend-root` | `tabs/trend.js` |
+| Review & Fix | `audit` | `#audit-root` | `tabs/audit.js` |
+
+Plotly is vendored under `static/`; the CSP forbids third-party scripts. Inline
+styles are allowed because Plotly injects them.
+
+## Tests
+
+```bash
+pytest                 # fast suite; browser tests excluded
+pytest -m browser      # Playwright + axe UI suite
+```
+
+- `tests/conftest.py` provides the `client` fixture and a shared `FakeContext`
+  that stands in for `JobContext`.
+- Web tests monkeypatch `MATSTAT_ROOT` at a temp tree, so they never touch real
+  `vids/`, `stats/`, or `cfg/`.
+- `test_web_*` files map roughly one-to-one to `scripts/web/*.py`.
+- `test_browser_smoke.py` launches uvicorn against a synthetic data tree and
+  runs the UI. `axe` checks skip when `axe-playwright-python` is absent.
+
+Every test file starts with the path shim:
+
+```python
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).parent.parent))
+```
+
+Use `monkeypatch`, not `pytest-mock`. Prefer the shared fixtures over ad-hoc
+temp directories.
+
+## Deployment packaging
+
+The flake is the only supported deployment path. Its outputs are the contract
+between the application and the host:
+
+- `packages.default` / `packages.matstat` — the runnable package.
+- `apps.default` — `nix run .#`; the launcher defaults `MATSTAT_ROOT` to the
+  current directory.
+- `nixosModules.default` — the systemd service, data seeding, and optional
+  Caddy virtual host.
+- `checks.package` / `checks.tests` — the fast pytest suite runs against the
+  packaged source in the sandbox.
+- `devShells.default` — development and browser-test environment.
+
+`nix/package.nix` copies only the git-tracked `scripts/` and `cfg/` trees into
+the store. That is deliberate: untracked real rosters (`cfg/Wrestlers.json`)
+and media must never enter a deployment. The launcher embeds `PYTHONPATH` and
+adds `--proxy-headers --forwarded-allow-ips`, and reads `MATSTAT_HOST`,
+`MATSTAT_PORT`, `MATSTAT_ROOT`, and `MATSTAT_FORWARDED_ALLOW_IPS`.
+
+Because the flake source is git-based, stage new or changed files before
+`nix build` or `nix flake check`; otherwise the build still sees the previous
+tracked revision. Run the packaged binary from a neutral working directory when
+smoke-testing, since a repository cwd shadows the store `PYTHONPATH` with the
+local `scripts/` tree.
+
+`nix/module.nix` owns the production contract: it creates `stateDir`, seeds
+packaged `cfg/` files only when absent, runs the app as a dedicated user with
+`ProtectSystem = "strict"` and a single writable data root, and passes the
+upload/proxy knobs through the environment. The module always runs one process;
+do not add workers. Install steps, the full option reference, and the
+environment-variable table live in [[Deployment]].
+
+## Related
+
+- [[API Reference]] — routes, models, job shapes.
+- [[Operations]] — probes, logs, backups, upgrades.
+- [[Glossary]] — domain terms.
+- [[Mathematics]] — the statistics implemented in `helpers.py`.

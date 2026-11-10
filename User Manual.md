@@ -1,5 +1,112 @@
 # User Manual
 
-*Coming soon.*
+This is the guide for coaches, film coordinators, and data-entry staff. It
+covers the browser workflows only. Installation and server maintenance live in
+[[Deployment]] and [[Operations]]; the HTTP API is documented in
+[[API Reference]].
 
-This area covers installing and using MatStat as a coach or data-entry user: setup, tagging matches, tabulating sequences, generating reports and highlight reels, searching, and the configuration editor.
+New here? Read [[Getting Started]] first, then come back for the workflow page
+you need.
+
+## The daily loop
+
+```mermaid
+flowchart LR
+    A[Upload match video] --> B[Log Match]
+    B --> C[Tabulate]
+    C --> D[Generate Report]
+    C --> E[Search / Reels]
+    C --> F[Pattern Map / Trends]
+    B --> G[Review & Fix]
+    G --> C
+```
+
+1. **Upload** the match into the untagged pool.
+2. **Log Match** to embed sequence chapters into the video.
+3. **Tabulate & Report** to rebuild the CSVs and the Excel workbook.
+4. **Search**, **Combine Clips**, **Pattern Map**, and **Trends** to study the
+   result.
+5. **Review & Fix** when a sequence was mistimed or miscoded; then re-tabulate.
+
+## Workflow pages
+
+| Page | Use it when… | Main output |
+| --- | --- | --- |
+| [[Log Match]] | A new match needs tagging | Tagged MKV in `vids/taged/` |
+| [[Tabulate & Report]] | Tagged matches changed, or you need the workbook | CSVs + `Team_Stats_*.xlsx` |
+| [[Combine Clips]] | You need film of a position or move | Reel in `vids/clips/` |
+| [[Search]] | You need to find and export sequences | On-screen results / CSV |
+| [[Pattern Map]] | You want to compare move profiles | PCA scatter / optional reel |
+| [[Trends]] | You want a season points chart | Line chart |
+| [[Review & Fix]] | A logged match needs editing | Rewritten tagged MKV |
+| [[Configuration Editor]] | The roster or vocabulary changed | Updated `cfg/` JSON |
+
+## What each tab needs before it works
+
+| Tab | Requires |
+| --- | --- |
+| Log Match | Roster, moves, ties, ruleset outcomes |
+| Tabulate & Report | At least one tagged video; roster |
+| Search | Compiled CSVs |
+| Combine Clips | Compiled CSVs |
+| Pattern Map | Compiled CSVs |
+| Trends | Compiled CSVs with match dates |
+| Review & Fix | Tagged videos |
+| Config Editor | Nothing beyond a reachable server |
+
+If a tab looks empty, run **Tabulate & Report** first. If it is still empty,
+see [[Troubleshooting]].
+
+## The data model in one picture
+
+```mermaid
+flowchart TB
+    subgraph Source of truth
+        V[Tagged video<br/>chapter per sequence]
+    end
+    subgraph Derived
+        C[Per-wrestler CSV]
+        R[Team_Stats workbook]
+        S[Search results]
+        P[PCA figure]
+        T[Trend figure]
+        H[Highlight reel]
+    end
+    V -->|Tabulate| C
+    C -->|Generate Report| R
+    C --> S
+    C --> P
+    C --> T
+    C --> H
+```
+
+- The **video is authoritative**. CSV edits are not supported; fix the video
+  through **Review & Fix** and re-tabulate.
+- **Points are stored, not recomputed on load.** Changing the active ruleset
+  does not rewrite old rows; it marks the data stale until the next tabulation.
+- **Origins** (`video.mkv:chapter`) identify rows across search, export, and
+  reel generation.
+
+## Keyboard and browser conventions
+
+| Action | Shortcut |
+| --- | --- |
+| Play / pause preview | **Space** |
+| Mark sequence start | **S** |
+| Mark sequence end | **E** |
+| Add sequence (Log Match) | **Enter** |
+| Add or update sequence (Review & Fix) | **Enter** |
+
+Shortcuts are ignored while typing in an input, and while the tab is hidden.
+The video player uses progressive HLS, so playback can begin a few seconds after
+you select a video even while the rest of the file is still transcoding.
+
+## Logging out and sessions
+
+Only one session is active at a time. Signing in on a second device is rejected
+until the first session logs out or expires (default 12 hours). The **Log out**
+button is in the header.
+
+---
+
+Next: [[Log Match]].
