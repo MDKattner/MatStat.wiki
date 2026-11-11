@@ -220,14 +220,20 @@ Tab ids:
 | Trends | `trend` | `#trend-root` | `tabs/trend.js` |
 | Review & Fix | `audit` | `#audit-root` | `tabs/audit.js` |
 
-Plotly is vendored under `static/`; the CSP forbids third-party scripts. Inline
-styles are allowed because Plotly injects them.
+Plotly and hls.js are vendored under `static/vendor/`; the CSP forbids
+third-party scripts. Inline styles are allowed because Plotly injects them.
+Versions, upstream URLs, hashes, and the update procedure live in
+`scripts/web/static/vendor/README.md`.
 
 ## Tests
 
 ```bash
 pytest                 # fast suite; browser tests excluded
 pytest -m browser      # Playwright + axe UI suite
+
+# Advisory hints; CI reports but does not fail on them
+ruff check scripts tests
+nixfmt --check flake.nix nix/*.nix
 ```
 
 - `tests/conftest.py` provides the `client` fixture and a shared `FakeContext`
@@ -237,6 +243,8 @@ pytest -m browser      # Playwright + axe UI suite
 - `test_web_*` files map roughly one-to-one to `scripts/web/*.py`.
 - `test_browser_smoke.py` launches uvicorn against a synthetic data tree and
   runs the UI. `axe` checks skip when `axe-playwright-python` is absent.
+- File logging is redirected to a per-run temp directory, so tests never append
+  to the repository's `MatStat.log`.
 
 Every test file starts with the path shim:
 
@@ -261,13 +269,26 @@ between the application and the host:
   Caddy virtual host.
 - `checks.package` / `checks.tests` — the fast pytest suite runs against the
   packaged source in the sandbox.
+- `checks.compat` — evaluates an old-style `services.matstat` config plus the
+  Caddy/`passwordFile` path and fails if a default, service environment key, or
+  the `ExecStart` wiring changed.
 - `devShells.default` — development and browser-test environment.
 
-`nix/package.nix` copies only the git-tracked `scripts/` and `cfg/` trees into
-the store. That is deliberate: untracked real rosters (`cfg/Wrestlers.json`)
-and media must never enter a deployment. The launcher embeds `PYTHONPATH` and
-adds `--proxy-headers --forwarded-allow-ips`, and reads `MATSTAT_HOST`,
-`MATSTAT_PORT`, `MATSTAT_ROOT`, and `MATSTAT_FORWARDED_ALLOW_IPS`.
+CI (`.github/workflows/ci.yml`) runs `nix flake check` on Linux for every pull
+request and push to `main`, with the Nix store restored from the GitHub Actions
+cache.
+
+`nix/package.nix` copies only the git-tracked `scripts/`, `cfg/`, and `VERSION`
+trees into the store. That is deliberate: untracked real rosters
+(`cfg/Wrestlers.json`) and media must never enter a deployment. The launcher
+embeds `PYTHONPATH` and adds `--proxy-headers --forwarded-allow-ips`, and reads
+`MATSTAT_HOST`, `MATSTAT_PORT`, `MATSTAT_ROOT`, and
+`MATSTAT_FORWARDED_ALLOW_IPS`.
+
+The top-level `VERSION` file is the single source of truth. `nix/package.nix`
+uses it for the derivation name and `scripts/web/app.py` reads the same file for
+the FastAPI `version` field, so a release cannot report one version and install
+another.
 
 Because the flake source is git-based, stage new or changed files before
 `nix build` or `nix flake check`; otherwise the build still sees the previous
@@ -281,6 +302,18 @@ packaged `cfg/` files only when absent, runs the app as a dedicated user with
 upload/proxy knobs through the environment. The module always runs one process;
 do not add workers. Install steps, the full option reference, and the
 environment-variable table live in [[Deployment]].
+
+### Platforms and releases
+
+`supportedSystems` declares `x86_64-linux`, `aarch64-linux`, `x86_64-darwin`, and
+`aarch64-darwin`. CI verifies the Linux package, tests, and module compatibility;
+the NixOS module is Linux-only, and macOS is declared but not CI-verified, so do
+not present it as supported until a macOS check exists.
+
+To release, bump `VERSION`, move the `Unreleased` notes in `CHANGELOG.md` into a
+dated section, and tag the merge commit `vMAJOR.MINOR.PATCH`. A `nixpkgs` channel
+bump stays a separate change. CI runs `nix flake check` on pull requests and
+pushes to `main`; `ruff` and `nixfmt` are advisory and never gate a merge.
 
 ### Compatibility policy
 
@@ -300,6 +333,9 @@ An upgrade should work without editing `configuration.nix`:
 - Breaking changes are rare, approved deliberately, and documented in
   [[Deployment]] (and [[Troubleshooting]] when you must act). The `nixpkgs`
   channel is bumped in its own change, separate from feature work.
+
+`checks.compat` runs on every `nix flake check` and CI pass, so a removed
+option, changed default, or altered service environment fails before release.
 
 ## Related
 

@@ -37,6 +37,7 @@ flowchart TD
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
+| `stateDir` assertion fails during evaluation | `stateDir` is under `/home` or `/root`, which `ProtectHome = true` hides | Move it outside those trees (for example `/var/lib/matstat`). |
 | Service exits immediately | Auth is on but `MATSTAT_PASSWORD` is unset | Set the password in `passwordFile`/environment. |
 | `/readyz` returns `503` with `data_root` failing | Ownership or permissions on `stateDir` | `chown -R matstat:matstat /var/lib/matstat`; ensure the service user can write. |
 | `/readyz` returns `503` with `config` failing | `cfg/config.json` is unreadable or malformed | Validate the JSON; restore from backup. |

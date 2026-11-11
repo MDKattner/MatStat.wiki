@@ -27,7 +27,9 @@ monitoring readiness. A `503` from `/readyz` means do not send user traffic yet.
 ## Logs
 
 - **systemd hosts:** `journalctl -u matstat -f`.
-- **File log:** `MatStat.log` in the data root.
+- **File log:** `MatStat.log` in the data root. It rotates at 5 MiB with 3
+  backups, so it cannot exhaust the disk. Raise or lower verbosity with
+  `MATSTAT_LOG_LEVEL` (default `INFO`); `MATSTAT_LOG_FILE` relocates it.
 - **In-browser panel:** opt in with `visibleLogging = true` or
   `MATSTAT_VISIBLE_LOGGING=1`. It streams over `/ws`.
 

@@ -120,7 +120,7 @@ on upgrade.
 | `enable` | `false` | Enable the service. |
 | `package` | flake package | Override the MatStat package. |
 | `user` / `group` | `matstat` | Service account that owns the data root. |
-| `stateDir` | `/var/lib/matstat` | Writable data root. |
+| `stateDir` | `/var/lib/matstat` | Writable data root. Must be outside `/home` and `/root`; the service uses `ProtectHome = true`, so evaluation fails with an explanation otherwise. |
 | `host` / `port` | `127.0.0.1` / `8000` | App bind address. Keep loopback behind a proxy. |
 | `virtualHost` | `null` | Caddy hostname; enables Caddy and defaults `secureCookie` to `true`. |
 | `openFirewall` | `false` | Opens the app port directly. Prefer the proxy. |
@@ -301,6 +301,8 @@ These apply to the package, `nix run`, and the module's `extraEnvironment`.
 | `MATSTAT_MIN_FREE_MB` | `1024` | Free-space reserve. |
 | `MATSTAT_HSTS_MAX_AGE` | `31536000` | HSTS max-age over HTTPS; `0` disables. |
 | `MATSTAT_VISIBLE_LOGGING` | `0` | Show the in-browser log panel. |
+| `MATSTAT_LOG_LEVEL` | `INFO` | File-log verbosity (`DEBUG`, `INFO`, `WARNING`, ...). Invalid values fall back to `INFO`. |
+| `MATSTAT_LOG_FILE` | `MatStat.log` | Log path, resolved against `MATSTAT_ROOT`. Rotates at 5 MiB with 3 backups. |
 
 ## Build and verify the package
 
