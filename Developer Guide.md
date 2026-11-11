@@ -236,6 +236,12 @@ ruff check scripts tests
 nixfmt --check flake.nix nix/*.nix
 ```
 
+Both are clean on the current tree. `ruff.toml` only selects the `E4`/`E7`/`E9`/`F`
+rules and disables `E402` for `scripts/web/app.py` (it `chdir`s before importing
+the data layer) and `tests/conftest.py` (path shim plus shared fixture class).
+Keep new Nix code `nixfmt`-clean; it is a layout-only formatter, so a large
+reformat diff is safe to review with `git diff -w`.
+
 - `tests/conftest.py` provides the `client` fixture and a shared `FakeContext`
   that stands in for `JobContext`.
 - Web tests monkeypatch `MATSTAT_ROOT` at a temp tree, so they never touch real
