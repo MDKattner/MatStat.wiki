@@ -24,6 +24,12 @@ static assets, is behind authentication when auth is on.
 Use `/healthz` for process supervision and `/readyz` for load-balancer or
 monitoring readiness. A `503` from `/readyz` means do not send user traffic yet.
 
+`/readyz` is not read-only by design: each call writes and removes a temporary
+probe file under `vids/untaged` (the only reliable writability test) and
+re-reads `cfg/config.json`, so a broken config edit or a full disk is reported
+without a restart. Poll it at a normal probe interval (5–30 s) rather than in a
+tight loop.
+
 ## Logs
 
 - **systemd hosts:** `journalctl -u matstat -f`.
