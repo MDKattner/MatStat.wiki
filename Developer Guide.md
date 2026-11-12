@@ -142,6 +142,14 @@ Because everything is in memory, MatStat must run as **one process**. Do not add
 uvicorn workers; jobs, sessions, cancellation, and in-flight transcodes assume a
 single address space.
 
+Shutdown is bounded. On `SIGTERM`/`SIGINT` the lifespan cancels outstanding jobs
+and joins the worker pool. The `/ws` handler races its event queue against
+`websocket.receive()` so a closed tab (or uvicorn's shutdown close) always ends
+the handler task; without that race uvicorn's graceful shutdown waits on it
+forever. The launcher passes `--timeout-graceful-shutdown 10` as a backstop, and
+`uvicorn` records propagate to `MatStat.log` so shutdown diagnostics are
+visible there.
+
 ## ffmpeg and HLS previews
 
 `scripts/web/ffmpeg.py` is the only place that shells out. `run_ffmpeg` is

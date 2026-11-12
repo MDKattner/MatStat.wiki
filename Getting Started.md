@@ -10,7 +10,7 @@ It assumes you are a coach or data-entry user; server installation lives in
 
 ```bash
 nix develop
-MATSTAT_AUTH=off uvicorn scripts.web.app:app --reload
+MATSTAT_AUTH=off uvicorn scripts.web.app:app --reload --timeout-graceful-shutdown 10
 ```
 
 Open <http://127.0.0.1:8000>. `MATSTAT_AUTH=off` is only appropriate on a
@@ -19,7 +19,7 @@ trusted machine or LAN: it disables the login page entirely.
 With authentication on — the production default — set a password instead:
 
 ```bash
-MATSTAT_PASSWORD='a strong password' uvicorn scripts.web.app:app
+MATSTAT_PASSWORD='a strong password' uvicorn scripts.web.app:app --timeout-graceful-shutdown 10
 ```
 
 The server refuses to start when auth is enabled but no password is configured.

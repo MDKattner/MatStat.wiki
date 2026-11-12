@@ -211,8 +211,8 @@ packaged launcher embeds its Python path and accepts `MATSTAT_HOST`,
 
 ```bash
 nix develop
-MATSTAT_AUTH=off uvicorn scripts.web.app:app --reload          # trusted LAN only
-MATSTAT_PASSWORD='strong password' uvicorn scripts.web.app:app # login enabled
+MATSTAT_AUTH=off uvicorn scripts.web.app:app --reload --timeout-graceful-shutdown 10  # trusted LAN only
+MATSTAT_PASSWORD='strong password' uvicorn scripts.web.app:app --timeout-graceful-shutdown 10  # login enabled
 ```
 
 `nix run .#` uses the current directory as the data root. Isolate a test run with

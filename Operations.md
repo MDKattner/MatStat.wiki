@@ -53,6 +53,12 @@ expired; the REST API can still work.
 - Only **one session is active at a time**. A second login is rejected until the
   first logs out or expires (`MATSTAT_SESSION_HOURS`, default 12). Changing
   `MATSTAT_PASSWORD` without `MATSTAT_SECRET` invalidates sessions.
+- **Shutdown is bounded to 10 seconds.** On `SIGTERM`/`SIGINT` the app cancels
+  outstanding jobs, closes `/ws` clients, and stops the worker pool. The
+  packaged launcher passes `--timeout-graceful-shutdown 10`, so a stuck handler
+  is force-cancelled instead of hanging the process. `systemctl stop` can
+  therefore take up to 10 seconds while a reel or compile finishes cancelling.
+  Shutdown diagnostics are written to `MatStat.log` as well as the journal.
 
 ```mermaid
 stateDiagram-v2

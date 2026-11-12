@@ -44,6 +44,8 @@ flowchart TD
 | `/readyz` returns `503` with `ffmpeg` failing | ffmpeg is not on the service `PATH` | Use the flake package, or add ffmpeg to the unit's `PATH`. |
 | `502 Bad Gateway` | Proxy cannot reach the app | Check `systemctl status matstat` and the proxy's upstream `host:port`. |
 | App works on loopback but not through the proxy | Bind/host or firewall | Keep `127.0.0.1:8000`; check the proxy config and open 80/443. |
+| `Ctrl+C` or `systemctl stop` takes about 10 s | A browser tab holds `/ws`, or a job is mid-ffmpeg | Expected cap: the app cancels the work, then uvicorn force-cancels at 10 s. Close tabs or wait; the stop completes. |
+| Shutdown never finishes | Build predates the bounded-shutdown fix, or a launcher omits `--timeout-graceful-shutdown` | Upgrade the package; pass the flag in custom launch commands. |
 
 ## Login and sessions
 

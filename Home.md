@@ -76,7 +76,7 @@ re-logging the video, then re-tabulating.
 ## Development and deployment
 
 - Development uses the flake dev shell: `nix develop`, then
-  `MATSTAT_AUTH=off uvicorn scripts.web.app:app --reload`.
+  `MATSTAT_AUTH=off uvicorn scripts.web.app:app --reload --timeout-graceful-shutdown 10`.
 - Deployment is the `nixosModules.default` NixOS module or `nix build .#default`
   plus your own service manager. There is no OCI image.
 - MatStat always runs as **one process**. Jobs, cancellation, sessions, and
