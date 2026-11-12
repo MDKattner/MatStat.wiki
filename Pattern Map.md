@@ -76,6 +76,11 @@ to be kept. That prevents one-off techniques from defining an axis.
 Axes are components, not counts, so absolute positions have no units. Direction
 and grouping matter, not the numeric value of a coordinate.
 
+The plotting window is **square** and both axes use the same number of pixels
+per unit, so on-screen distances and diagonal directions are proportional to the
+real ones. A square window keeps that true at any zoom level instead of
+stretching one component relative to the other.
+
 ## Select and preview
 
 - **Click a dot** — loads that match/sequence in the preview player at its start

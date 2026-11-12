@@ -27,7 +27,7 @@ The data root contained `cfg/`, `vids/{untaged,taged,clips}`,
 | `tabulate-report.png` | [[Tabulate & Report]] | Successful compile and a generated workbook |
 | `combine-clips.png` | [[Combine Clips]] | Filter panel, matched sequences, generated reel |
 | `search.png` | [[Search]] | Result list with a sequence previewing in the player |
-| `pattern-map.png` | [[Pattern Map]] | PCA scatter, controls, selection panel |
+| `pattern-map.png` | [[Pattern Map]] | PCA scatter on square, equal-scale axes |
 | `trends.png` | [[Trends]] | Per-match points, cumulative and rolling averages |
 | `review-fix.png` | [[Review & Fix]] | Tagged match loaded with its sequence list |
 | `config-editor.png` | [[Configuration Editor]] | Moves, ties, wrestlers, teams, and ruleset outcomes |
@@ -36,8 +36,9 @@ All images are PNG, `1440 × 900`, 8-bit RGB, and unretouched browser captures.
 
 ## Reproducing
 
-The capture script lives outside the repository because it depends on the demo
-tree. The recipe is:
+The capture script lives at
+`.opencode/skills/update-wiki/scripts/capture_screenshots.py` and needs the
+Playwright browsers from the Nix dev shell. The recipe is:
 
 1. Build a synthetic data root with `cfg/config.json`,
    `cfg/Wrestlers.json`, the MKV fixtures, compiled CSVs, and a report.

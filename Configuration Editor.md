@@ -32,7 +32,8 @@ without a page refresh.
 
 ## Moves
 
-The technique vocabulary used by **Main Wrestler Moves** and **Opp. Moves**.
+The technique vocabulary used by **Main Wrestler Moves** and **Opponent
+Moves**.
 
 - **Add** — enter a new move.
 - **Edit** — select an entry, then rename it.

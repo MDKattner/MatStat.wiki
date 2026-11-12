@@ -81,13 +81,14 @@ For each scoring slice:
 
 1. Set **Start:** and **End:**. The start must be strictly before the end.
 2. Choose **Attacking** or **Defending**.
-3. Pick the **Main Tie/Position:**.
-   In dual mode, also pick the **Opponent Tie/Position:**. The stored value is
+3. Pick the **Main Tie/Position**.
+   In dual mode, also pick the **Opponent Tie/Position**. The stored value is
    `yours:theirs`.
-4. Select one or more **Main Wrestler Moves** and **Opp. Moves**. Use the filter
-   box to narrow long lists. The count spinner on the right of a checked move
-   records multiplicity (for example, two `double` attempts in one sequence).
-5. Select the **Main Wrestler Scores** and **Opp. Scores** by ruleset code.
+4. Select one or more **Main Wrestler Moves** and **Opponent Moves**. Use the
+   filter box to narrow long lists. The count spinner on the right of a checked
+   move records multiplicity (for example, two `double` attempts in one
+   sequence).
+5. Select the **Main Wrestler Scores** and **Opponent Scores** by ruleset code.
    `T`, `E`, `N2`, `PIN`, and the other codes come from the active ruleset.
 6. Click **Add Sequence** or press **Enter**.
 
