@@ -31,7 +31,7 @@ flowchart LR
     A[Upload video] --> B[Log Match<br/>tag sequences]
     B --> C[(Tagged video<br/>chapter metadata)]
     C --> D[Tabulate & Report]
-    D --> E[(per-wrestler CSVs)]
+    D --> E[(compiled database)]
     E --> F[Search]
     E --> G[Pattern Map]
     E --> H[Trends]
@@ -44,16 +44,16 @@ flowchart LR
 ```
 
 The **tagged video is the source of truth**. Logging writes chapter metadata
-into an MKV; tabulation reads those chapters back into CSV rows; search, pattern
-maps, trends, and reels all read the compiled CSVs. Editing a match means
-re-logging the video, then re-tabulating.
+into an MKV; tabulation reads those chapters back into rows in a local SQLite
+database; search, pattern maps, trends, and reels all read that compiled
+database. Editing a match means re-logging the video, then re-tabulating.
 
 ## The interface at a glance
 
 | Tab | What it does | Guide |
 | --- | --- | --- |
 | **Log Match** | Upload video and log attacking/defending sequences | [[Log Match]] |
-| **Tabulate & Report** | Compile CSVs and build the Excel workbook | [[Tabulate & Report]] |
+| **Tabulate & Report** | Compile rows into the database and build the Excel workbook | [[Tabulate & Report]] |
 | **Combine Clips** | Find sequences and cut a highlight reel | [[Combine Clips]] |
 | **Search** | Filter sequences and export CSV | [[Search]] |
 | **Pattern Map** | PCA scatter of offensive/defensive move profiles | [[Pattern Map]] |

@@ -15,14 +15,14 @@ the tagged video's metadata and can re-tabulate immediately.
 - Add, update, or delete individual sequences.
 - Delete the tagged video entirely.
 
-You cannot edit the compiled CSV directly. Fix the tagged video, then
+You cannot edit the compiled database directly. Fix the tagged video, then
 re-tabulate.
 
 ## Open a match
 
 1. Open **Review & Fix**.
 2. Pick a video under **Logged Videos**. The list comes from `vids/taged/`, not
-   from the CSVs.
+   from the compiled database.
 3. The tab loads the embedded title, result, date, and all sequences into the
    editor. The player loads the tagged preview.
 
@@ -109,7 +109,7 @@ flowchart LR
 4. Confirm.
 
 The video and its cached preview are removed. If you did not re-tabulate, the
-compiled CSVs still contain that match until the next tabulation. The
+compiled database still contains that match until the next tabulation. The
 confirmation dialog warns you.
 
 Deleting a tagged video is permanent. Keep a backup if the film matters; see
@@ -134,7 +134,7 @@ Deleting a tagged video is permanent. Keep a backup if the film matters; see
 | Re-log succeeds but analysis is unchanged | Re-tabulate; only the video changed. |
 | Re-log fails with a duration error | The tagged file is corrupt or truncated. Restore it from backup and re-tag from the original source. |
 | Re-log chooses metadata-only unexpectedly | The editor had zero sequences. Add sequences before re-logging if you intended a rewrite. |
-| Delete succeeded but report still shows the match | The report/CSV is stale; tabulate and regenerate. |
+| Delete succeeded but report still shows the match | The report/compiled data is stale; tabulate and regenerate. |
 | "Tagged video already exists" when logging | The match is still in `vids/taged/`. Re-tag here or delete it first. |
 
 ---

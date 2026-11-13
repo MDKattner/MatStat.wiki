@@ -16,8 +16,9 @@ names, film, or PII appear anywhere in this wiki.
 | Data root | A throwaway tree pointed to by `MATSTAT_ROOT`; never the real `vids/`, `stats/`, or `cfg/` |
 
 The data root contained `cfg/`, `vids/{untaged,taged,clips}`,
-`stats/{wrestler_data,reports}`, and `tmp/`, with compiled CSVs and a generated
-`Team_Stats` report so the analysis tabs had real rows to render.
+`stats/{wrestler_data,reports}`, and `tmp/`, with a compiled SQLite database
+(`stats/wrestler_data/matstat.db`) and a generated `Team_Stats` report so the
+analysis tabs had real rows to render.
 
 ## Files
 
@@ -41,7 +42,8 @@ The capture script lives at
 Playwright browsers from the Nix dev shell. The recipe is:
 
 1. Build a synthetic data root with `cfg/config.json`,
-   `cfg/Wrestlers.json`, the MKV fixtures, compiled CSVs, and a report.
+   `cfg/Wrestlers.json`, the MKV fixtures, and a report (the compile endpoint
+   creates `stats/wrestler_data/matstat.db`).
 2. Start the app against it:
    `MATSTAT_ROOT=<demo> MATSTAT_AUTH=off uvicorn scripts.web.app:app`.
 3. Use Playwright to open each tab, perform the interaction the page documents,

@@ -62,8 +62,8 @@ The roster used for tagging, reports, and team membership.
 - **Delete** removes it from the roster.
 
 > Renaming or deleting a wrestler does **not** rewrite existing tagged video
-> titles or compiled CSVs. Those keep the old name until you re-log the match
-> (or remove the old CSV). Plan roster renames between seasons, or use
+> titles or compiled rows. Those keep the old name until you re-log the match
+> (or remove the old compiled rows). Plan roster renames between seasons, or use
 > [[Review & Fix]] on affected matches.
 
 ## Teams
@@ -91,13 +91,13 @@ An outcome has:
 
 | Field | Meaning |
 | --- | --- |
-| **Code** | The scorebook code stored in the video and CSV, e.g. `T`, `E`, `N2`, `PIN`. |
+| **Code** | The scorebook code stored in the video and compiled rows, e.g. `T`, `E`, `N2`, `PIN`. |
 | **Points** | Integer points for the main wrestler when this code is recorded. |
 | **Description** | Human label shown in reports. |
 | **Counts as pin** | Marks the outcome as a pin for pin counting and the adjusted-points bonus. |
 
 Codes and names cannot contain `:`, `,`, `/`, `\`, or control characters,
-because those delimit chapter titles and CSV fields. Points must fit in a signed
+because those delimit chapter titles and stored move/score fields. Points must fit in a signed
 16-bit integer.
 
 ## Active ruleset
@@ -161,7 +161,7 @@ upgrades never overwrite your edits.
 ## Rules of thumb
 
 - Add vocabulary **before** a tagging session, not during it.
-- Do not rename a move mid-season unless you accept that old CSVs keep the old
+- Do not rename a move mid-season unless you accept that old compiled rows keep the old
   spelling.
 - Keep one canonical spelling per technique; substring matching is literal.
 - Back up `cfg/` before large edits. It is small and irreplaceable.
@@ -177,7 +177,7 @@ upgrades never overwrite your edits.
 | "must not contain ':' …" | Remove delimiters from names, codes, or teams. |
 | A team member disappeared | Members not in the wrestler list are dropped by design. Add the wrestler first. |
 | New move does not appear in Log Match | Reload after saving; the `configs-updated` event should refresh it automatically. |
-| Old matches show an old wrestler or move name | Configuration changes do not rewrite tagged videos or CSVs. Re-log or re-tabulate as needed. |
+| Old matches show an old wrestler or move name | Configuration changes do not rewrite tagged videos or compiled rows. Re-log or re-tabulate as needed. |
 | Banner says compiled data is stale | Expected after a ruleset change. Re-tabulate. |
 
 ---

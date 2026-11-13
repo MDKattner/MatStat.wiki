@@ -47,7 +47,7 @@ classDiagram
 
 | Term | Meaning |
 | --- | --- |
-| **Main wrestler** | The athlete whose perspective the match is logged from. Their tabulation goes into their CSV. |
+| **Main wrestler** | The athlete whose perspective the match is logged from. Their tabulation goes into their compiled rows. |
 | **Opponent** | The other athlete. Supplying one enables **dual-wrestler mode**. |
 | **Dual-wrestler mode** | Logging both wrestlers in one pass. The video title becomes `main / opponent`, with `(W)` on the winner. |
 | **Attacking** | The main wrestler is the aggressor in this sequence (shot, chain, finish). |
@@ -66,9 +66,9 @@ classDiagram
 | **Net points** | The sum of the main wrestler's scoring codes minus the opponent's, per sequence. |
 | **Adjusted net points** | Net points plus situational adjustments such as the pin bonus. See [[Mathematics]]. |
 | **Pin bonus** | Extra points added to the winner of a pin, configured per ruleset (`pin_points`, default 13). |
-| **Compiled CSV** | `stats/wrestler_data/<Wrestler>.csv`, one row per sequence. Written by **Tabulate & Report**. |
-| **Tabulate / compile** | Read every tagged video, parse chapters, and rebuild the per-wrestler CSVs. |
-| **Stale** | The compiled CSV manifest records a different ruleset hash than the active ruleset. A banner appears; stored points are **not** rewritten automatically. |
+| **Compiled data** | Rows in `stats/wrestler_data/matstat.db`, one row per sequence per wrestler. Written by **Tabulate & Report**. |
+| **Tabulate / compile** | Read every tagged video, parse chapters, and rebuild every wrestler's rows in the database. |
+| **Stale** | The compiled manifest records a different ruleset hash than the active ruleset. A banner appears; stored points are **not** rewritten automatically. |
 | **Provenance** | Metadata about when the report or compiled data was generated, with which ruleset and app version. |
 | **Report** | `stats/reports/Team_Stats_<timestamp>.xlsx`, with `Team_Stats_latest.xlsx` as a symlink. |
 | **Unrecorded** | A match with no `W`/`L` result. It is excluded from win-rate denominators. |

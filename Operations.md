@@ -9,7 +9,7 @@ backups, and storage. It assumes the app is already deployed with
 | Endpoint | Auth | Meaning |
 | --- | --- | --- |
 | `GET /healthz` | Public | Liveness: the process is serving HTTP. Always `{"status":"ok"}` while alive. |
-| `GET /readyz` | Public | Readiness: data root is writable, config loads, and ffmpeg is on `PATH`. Returns `503` with a per-check body when not ready. |
+| `GET /readyz` | Public | Readiness: data root is writable, the compiled database is present and has a matching schema, config loads, and ffmpeg is on `PATH`. Returns `503` with a per-check body when not ready. |
 | `GET /api/health` | Protected | App-level health used by the frontend. |
 
 ```bash
@@ -98,18 +98,32 @@ re-tabulation if the current report matters.
 
 After upgrading:
 
-1. Check `/readyz`.
+1. Check `/readyz` (it now includes a `database` check).
 2. Open the app; the ruleset banner should be absent unless the ruleset actually
    changed.
 3. Run a small search or open a report to confirm data still loads.
 4. If the release changes point math, re-tabulate deliberately and regenerate
    the report.
 
+### Upgrading from 0.1.x (CSV storage)
+
+MatStat 0.2.0 stores compiled sequences in `stats/wrestler_data/matstat.db`.
+Upgrading does not import old per-wrestler CSV files and does not delete them:
+
+1. Back up `cfg/` and `stats/`.
+2. Start the new version. Startup creates the database; `/readyz` reports
+   `database: ok`.
+3. Run **Tabulate All Logged Matches** once to rebuild every wrestler from the
+   tagged videos.
+4. Keep the old `stats/wrestler_data/*.csv` files until you are satisfied with
+   the new database; they are a rollback snapshot and are no longer read.
+
 ## Backup and restore
 
-`cfg/` (rulesets and the PII roster) and `stats/` (compiled CSVs and reports) are
-irreplaceable. `vids/` is large media; back it up according to your retention
-policy. `tmp/` is scratch: previews and clip work directories are recreated.
+`cfg/` (rulesets and the PII roster) and `stats/` (the compiled database,
+manifest, and reports) are irreplaceable. `vids/` is large media; back it up
+according to your retention policy. `tmp/` is scratch: previews and clip work
+directories are recreated.
 
 ```bash
 STATE_DIR=/var/lib/matstat
@@ -120,7 +134,10 @@ curl -fsS http://127.0.0.1:8000/readyz
 ```
 
 For recurring backups, point restic or borg at `$STATE_DIR` and exclude `tmp/`
-and `MatStat.log`.
+and `MatStat.log`. The SQLite database sits at
+`stats/wrestler_data/matstat.db`; archive it with the service stopped, or use
+`sqlite3 stats/wrestler_data/matstat.db ".backup '/backup/matstat.db'"` while it
+is running so you capture a consistent snapshot. Keep `manifest.json` next to it.
 
 Restore into a fresh host with the service stopped, then fix ownership:
 
@@ -150,7 +167,7 @@ flowchart LR
 | Path | Priority | Notes |
 | --- | --- | --- |
 | `cfg/` | Critical | Rulesets, moves, ties, roster. Small. |
-| `stats/wrestler_data/` | Critical | Compiled CSVs + manifest; expensive to rebuild but reproducible from video. |
+| `stats/wrestler_data/` | Critical | Compiled SQLite database (`matstat.db`) + manifest; expensive to rebuild but reproducible from video. |
 | `stats/reports/` | High | Point-in-time workbooks; not reproducible after later tabulations. |
 | `vids/taged/` | High | Source of truth for each match. |
 | `vids/untaged/` | Medium | Re-uploadable; often large. |
@@ -177,8 +194,8 @@ du -sh /var/lib/matstat/{cfg,stats,vids,tmp}
 find /var/lib/matstat/tmp -maxdepth 1 -name 'clip_gen_*' -type d -mtime +1
 ```
 
-Do not delete `stats/wrestler_data/manifest.json`; it is what makes ruleset
-staleness visible.
+Do not delete `stats/wrestler_data/matstat.db` or `manifest.json`; the database
+holds the compiled rows and the manifest is what makes ruleset staleness visible.
 
 ## Security posture
 

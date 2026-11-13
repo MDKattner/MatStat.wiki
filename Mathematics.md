@@ -1,10 +1,10 @@
 # Mathematics
 
-This page documents the statistical methods behind MatStat: net and adjusted points, move-level attribution, initiation/offense/defense metrics, per-match rates, z-scores, win rates, PCA, and per-match trends. All formulas are verified against `scripts/helpers.py`, `scripts/web/pca.py`, `scripts/web/trend.py`, `scripts/web/search.py`, `scripts/web/stats.py`, `scripts/web/team_eval.py`, and the test suite.
+This page documents the statistical methods behind MatStat: net and adjusted points, move-level attribution, initiation/offense/defense metrics, per-match rates, z-scores, win rates, PCA, and per-match trends. All formulas are verified against `scripts/helpers.py`, `scripts/storage.py`, `scripts/web/pca.py`, `scripts/web/trend.py`, `scripts/web/search.py`, `scripts/web/stats.py`, `scripts/web/team_eval.py`, and the test suite.
 
 ## 0. Data model & notation
 
-Each row of a wrestler's compiled CSV is one tagged **sequence** with:
+Each row of a wrestler's compiled data is one tagged **sequence** with:
 
 - Move lists: $M^{+}$ (team moves), $M^{-}$ (opponent moves) — colon-delimited, parsed to lists; `"nothing"` is a sentinel.
 - Score lists: $S^{+}$ (team scores), $S^{-}$ (opponent scores) — codes like `"T"`, `"E"`, `"N2"`, `"PIN"`.
@@ -16,7 +16,7 @@ The **ruleset** (from `cfg/config.json`) provides a scoring map $\pi: C \to \mat
 
 $$\text{net}(s) = \sum_{c \in S^{+}} \pi(c) \;-\; \sum_{c \in S^{-}} \pi(c)$$
 
-Always from the tagged wrestler's perspective; the attacking flag is **not** consulted. Unknown codes are skipped (warning logged); `PIN` contributes 0. `MakeFormattedDataFrame` keeps stored values verbatim for 11+ column CSVs and recomputes only for legacy 9-column files (`attrs["points_source"]` records which path ran).
+Always from the tagged wrestler's perspective; the attacking flag is **not** consulted. Unknown codes are skipped (warning logged); `PIN` contributes 0. The compiled store keeps stored values verbatim; only legacy 9-column CSV rows parsed through the migration helper are recomputed (`attrs["points_source"]` records which path ran).
 
 ## 2. Adjusted net points — the pin bonus — `AdjustedNetPoints`
 
@@ -78,9 +78,9 @@ A **match** is a distinct video prefix $m = v(o)$ of the Origin index, so a matc
 
 **Contradictory results are a hard error.** If the rows of one match disagree (`W` vs `L`), `MatchOutcomeConflictError` is raised and both the Team Evaluation report and re-tabulation refuse to proceed; a blank row beside a non-blank one is not a conflict. Pins/times-pinned count distinct matches in which at least one sequence contains a pin.
 
-## 9. Perspective swap (dual-wrestler mode) — `SwapPerspectiveCSV`
+## 9. Perspective swap (dual-wrestler mode) — `storage.swap_perspective`
 
-Each row is inverted for the opponent's bucket: $\text{net} \to -\text{net}$, $\text{adj} \to -\text{adj}$, $M^{+} \leftrightarrow M^{-}$, $S^{+} \leftrightarrow S^{-}$, $a \to 1 - a$, $r \to \neg r$ (W↔L), and the colon-paired tie-up `"yours:theirs"` reversed to `"theirs:yours"`. This makes both wrestlers' CSVs consistent from their own perspectives.
+Each row is inverted for the opponent's bucket: $\text{net} \to -\text{net}$, $\text{adj} \to -\text{adj}$, $M^{+} \leftrightarrow M^{-}$, $S^{+} \leftrightarrow S^{-}$, $a \to 1 - a$, $r \to \neg r$ (W↔L), and the colon-paired tie-up `"yours:theirs"` reversed to `"theirs:yours"`. This makes both wrestlers' compiled rows consistent from their own perspectives. The legacy CSV string helper `SwapPerspectiveCSV` still implements the same transform for tooling and tests.
 
 ## 10. PCA — `GenerateMoveMatrix` / `FirstPrincipalComponent` (web: `pca.py`)
 
@@ -132,7 +132,7 @@ The rolling average is a **trailing** pandas window ($center=False$) with `min_p
 
 ## 12. Search — `execute_search`, deliberately no math
 
-`execute_search` is a pure **filter pipeline**: no ranking, no weighting, no sorting. The pin bonus enters only through the precomputed `Adjusted Net Points` column (inclusive range filter $[\min, \max]$). Result order = wrestler file order (alphabetical), then CSV row order. Attacks vs. defense is always a partition, never a multiplier — worth stating explicitly since it's a common assumption.
+`execute_search` is a pure **filter pipeline**: no ranking, no weighting, no sorting. The pin bonus enters only through the precomputed `Adjusted Net Points` column (inclusive range filter $[\min, \max]$). Result order = wrestler name order (alphabetical), then stored row order. Attacks vs. defense is always a partition, never a multiplier — worth stating explicitly since it's a common assumption.
 
 ## 13. Conventions & edge cases worth documenting
 

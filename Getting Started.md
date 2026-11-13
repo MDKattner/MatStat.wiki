@@ -47,7 +47,7 @@ writes lives under it:
 │   ├── taged/             # tagged source of truth (.mkv)
 │   └── clips/             # generated reels
 ├── stats/
-│   ├── wrestler_data/     # compiled per-wrestler CSVs
+│   ├── wrestler_data/     # matstat.db (compiled rows) + manifest.json
 │   └── reports/           # Team_Stats_*.xlsx + latest symlink
 ├── tmp/                   # preview transcodes (disposable)
 └── MatStat.log
@@ -126,7 +126,7 @@ Outcomes**, and one sheet per wrestler. Details and sheet columns are in
 
 ## 7. Explore the film
 
-Once CSVs exist, the analysis tabs come alive:
+Once compiled data exists, the analysis tabs come alive:
 
 - **Search** — filter by wrestler, position, move, result, date, or points;
   click a row to preview the sequence; export CSV.
@@ -142,7 +142,7 @@ Once CSVs exist, the analysis tabs come alive:
 - [ ] Move and tie vocabulary is complete enough to log a match.
 - [ ] Active ruleset is the one your league uses.
 - [ ] Tagged videos land in `vids/taged/` and playback works.
-- [ ] Tabulation creates CSVs for every wrestler with logged matches.
+- [ ] Tabulation stores rows for every wrestler with logged matches.
 - [ ] Report download succeeds and the **Read Me** sheet shows the expected
       ruleset and date range.
 - [ ] A backup of `cfg/` and `stats/` exists.

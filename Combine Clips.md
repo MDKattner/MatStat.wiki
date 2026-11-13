@@ -10,7 +10,7 @@ button, and for every selected wrestler with a batch job.
 
 ## Before you start
 
-- Compiled CSVs exist for the wrestlers you want. Run [[Tabulate & Report]]
+- Compiled data exists for the wrestlers you want. Run [[Tabulate & Report]]
   first.
 - The tagged source videos are still in `vids/taged/`. Reels are cut from them;
   deleting a source video removes future clips for those rows.
@@ -130,7 +130,7 @@ athlete with no matching sequences fails only that athlete; the rest continue.
 | "Set a Tie Up, Team Move, or Opponent Move…" | Add at least one content filter. |
 | "No compiled data for …" | Tabulate that wrestler's matches first. |
 | Reel fails with "No clips were successfully extracted" | Source videos are missing from `vids/taged/`, or the time ranges are invalid. Re-tabulate. |
-| Batch has partial failures | Read the per-wrestler `✗` line; usually no matching rows or missing CSV. |
+| Batch has partial failures | Read the per-wrestler `✗` line; usually no matching rows or missing compiled data. |
 | Reel plays but the segment order looks wrong | Rows follow the query order; use a narrower filter or an origin-pinned API request to control order. |
 | Disk fills up | Delete old reel versions; `tmp/clip_gen_*` is cleaned on success. See [[Operations]]. |
 

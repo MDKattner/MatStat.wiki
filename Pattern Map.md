@@ -30,7 +30,7 @@ move-profile differences.
 
 ```mermaid
 flowchart LR
-    C[(Compiled CSVs)] --> S{Scope}
+    C[(Compiled database)] --> S{Scope}
     S -->|All| M[Move matrices]
     S -->|Team| M
     S -->|Wrestler| M
@@ -110,7 +110,7 @@ the plot and clears the selection.
 
 ## Before the map is useful
 
-- Compiled CSVs must exist; run [[Tabulate & Report]].
+- Compiled data must exist; run [[Tabulate & Report]].
 - There must be enough move variety. A tiny dataset can fail with "Not enough
   move variety in the selected scope after filtering." Log more matches or widen
   the scope.
@@ -120,7 +120,7 @@ the plot and clears the selection.
 
 | Symptom | Cause / fix |
 | --- | --- |
-| "No sequence data for the selected scope." | No CSVs for that wrestler/team. Tabulate first. |
+| "No sequence data for the selected scope." | No compiled rows for that wrestler/team. Tabulate first. |
 | "Not enough move variety…" | Too few distinct moves survive the rarity filter. Widen the scope or log more film. |
 | Plot is blank | The first render happened while hidden. Click **Load Plot**. |
 | Brushing selects nothing | Drag a box over dots; a click only previews one point. |

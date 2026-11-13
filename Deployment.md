@@ -110,8 +110,9 @@ journalctl -u matstat -f
 ```
 
 The data root defaults to `/var/lib/matstat` and holds `cfg/`, `vids/`, `stats/`,
-`tmp/`, and `MatStat.log`. The module **never overwrites existing configuration**
-on upgrade.
+`tmp/`, and `MatStat.log`. Compiled sequences live in
+`stats/wrestler_data/matstat.db`; startup creates it if missing. The module
+**never overwrites existing configuration** on upgrade.
 
 ### Module options
 

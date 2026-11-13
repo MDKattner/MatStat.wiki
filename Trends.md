@@ -10,7 +10,7 @@ can see form, not just totals.
 
 ## Before charting
 
-- The wrestler has a compiled CSV. Run [[Tabulate & Report]].
+- The wrestler has compiled data. Run [[Tabulate & Report]].
 - Their matches have a **match date**. Rows without a date are skipped, and the
   status line tells you how many.
 - You know whether you want **net points** or **adjusted points**.
@@ -19,7 +19,7 @@ can see form, not just totals.
 
 | Control | Meaning |
 | --- | --- |
-| **Wrestler** | Athletes with compiled CSVs. Changing the selection reloads the chart. |
+| **Wrestler** | Athletes with compiled data. Changing the selection reloads the chart. |
 | **Metric** | `Net points` or `Adjusted points` (net plus the pin bonus). |
 | **Rolling avg window** | Number of matches in the rolling average. Minimum `1`; default `5`. |
 | **Load Chart** | Re-fetch and redraw. |
@@ -38,7 +38,7 @@ Changing any control also reloads immediately.
 
 ```mermaid
 flowchart LR
-    C[(Compiled CSV)] --> F[Keep rows with a date]
+    C[(Compiled database)] --> F[Keep rows with a date]
     F --> G[Group by date + video]
     G --> S[Sum points per match]
     S --> O[Sort by date]

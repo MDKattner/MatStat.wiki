@@ -11,7 +11,8 @@ the test suite. It ends with the deployment packaging contract.
 
 ```text
 scripts/
-├── helpers.py            # shared domain layer: configs, tagging, CSVs, stats
+├── helpers.py            # shared domain layer: configs, tagging, scoring, stats
+├── storage.py            # SQLite compiled-data store (schema, rows, readers)
 ├── web/
 │   ├── app.py            # FastAPI app, middleware, every route
 │   ├── auth.py           # password login + single-session cookies
@@ -21,7 +22,7 @@ scripts/
 │   ├── transcode.py      # progressive HLS previews
 │   ├── tag.py            # chapter embedding for new matches
 │   ├── audit.py          # parse + rewrite tagged metadata
-│   ├── stats.py          # compile tagged videos into CSVs
+│   ├── stats.py          # compile tagged videos into the SQLite store
 │   ├── team_eval.py      # Excel workbook generation
 │   ├── query.py          # QuerySpec + apply_query
 │   ├── search.py         # search + CSV export
@@ -45,8 +46,10 @@ flake.nix
 
 ```
 
-`scripts/helpers.py` is intentionally the only place that knows the data
-formats. The web layer is orchestration: validate, queue a job, stream progress.
+`scripts/helpers.py` owns the data formats and scoring. `scripts/storage.py` is
+the only module that touches compiled-data SQLite: schema creation, row
+shaping, perspective swaps, and frame loading. The web layer is orchestration:
+validate, queue a job, stream progress.
 
 ## Architecture
 
@@ -70,7 +73,7 @@ flowchart TB
     subgraph Storage
         CFG[(cfg/)]
         VID[(vids/)]
-        STAT[(stats/)]
+        DB[(stats/wrestler_data/matstat.db)]
     end
     UI -->|JSON / multipart| MW --> API
     API --> JM
@@ -80,7 +83,7 @@ flowchart TB
     H --> FF
     H --> CFG
     H --> VID
-    H --> STAT
+    H --> DB
 ```
 
 Requests are short: an endpoint validates input and either answers from disk or
@@ -176,12 +179,16 @@ are safe to remove.
 - **Tagging metadata** — `ChapterSequence`, `BuildTieEntry`, `BuildTagTitle`,
   and `ParseTaggedName` are the single source of truth for chapter text and the
   `wrestler / opponent (W)` title format.
-- **CSV shape** — `MakeFormattedDataFrame` and the `COL_*` constants define the
-  frame contract. Stored points are trusted on load; only legacy 9-column CSVs
-  are recomputed.
+- **Compiled-data store** — `scripts/storage.py` defines the SQLite schema
+  (`wrestlers`, `sequences`, `compile_runs`), converts between `SequenceRow`
+  objects and typed frames, and owns the single write transaction used by
+  compilation. Stored points are trusted on load; only legacy 9-column CSV rows
+  imported through the parsing helper are recomputed. Frame columns and
+  semantics still come from the `COL_*` constants.
 - **Scoring** — `CalculateNetPoints`, `AdjustedNetPoints`, and the active
   ruleset produce per-sequence points. Changing a ruleset never rewrites stored
-  rows; `manifest.json` exposes the mismatch as `stale`.
+  rows; the manifest (and the latest `compile_runs` row) exposes the mismatch as
+  `stale`.
 - **Conflicts** — `ValidateMatchOutcomes` aborts a tabulation that would flip a
   recorded result. `POST /api/compile-stats {"force": true}` is the explicit
   override.

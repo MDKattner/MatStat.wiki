@@ -10,9 +10,9 @@ as CSV.
 
 ## Before searching
 
-Search reads `stats/wrestler_data/*.csv`, not tagged videos. Run
+Search reads `stats/wrestler_data/matstat.db`, not tagged videos. Run
 **Tabulate All Logged Matches** in [[Tabulate & Report]] after logging or editing
-matches. The wrestler list only contains athletes with a compiled CSV.
+matches. The wrestler list only contains athletes with compiled rows.
 
 ## Filters
 
@@ -96,11 +96,11 @@ Two details matter:
 | Symptom | Fix |
 | --- | --- |
 | "Select at least one wrestler." | Check at least one box. |
-| A wrestler is missing from the list | No compiled CSV for that name. Tabulate first, and check roster spelling. |
+| A wrestler is missing from the list | No compiled data for that name. Tabulate first, and check roster spelling. |
 | No results with an obviously valid match | Move filters are substrings but ties are exact. Clear filters and search again. |
 | Export says "Run a search first." | Run a search before exporting. |
 | Preview shows the wrong position | The preview seeks to the server's start time; confirm the row's time range. |
-| Results do not change after editing a match | Re-tabulate; Search reads CSVs, not videos. |
+| Results do not change after editing a match | Re-tabulate; Search reads the compiled database, not videos. |
 
 ---
 

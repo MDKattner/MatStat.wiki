@@ -27,7 +27,7 @@ flowchart TD
     A[Problem] --> B{/healthz ok?}
     B -->|No| C[Process down<br/>check systemd + logs]
     B -->|Yes| D{/readyz ok?}
-    D -->|No| E[data root / config / ffmpeg]
+    D -->|No| E[data root / config / ffmpeg / database]
     D -->|Yes| F{UI loads?}
     F -->|No| G[Proxy, auth, static assets]
     F -->|Yes| H[Workflow-specific section]
@@ -42,6 +42,7 @@ flowchart TD
 | `/readyz` returns `503` with `data_root` failing | Ownership or permissions on `stateDir` | `chown -R matstat:matstat /var/lib/matstat`; ensure the service user can write. |
 | `/readyz` returns `503` with `config` failing | `cfg/config.json` is unreadable or malformed | Validate the JSON; restore from backup. |
 | `/readyz` returns `503` with `ffmpeg` failing | ffmpeg is not on the service `PATH` | Use the flake package, or add ffmpeg to the unit's `PATH`. |
+| `/readyz` returns `503` with `database` failing | `stats/wrestler_data/matstat.db` is missing, unreadable, or has a schema from another version | Check permissions; restore the database from backup or re-tabulate to recreate it. |
 | `502 Bad Gateway` | Proxy cannot reach the app | Check `systemctl status matstat` and the proxy's upstream `host:port`. |
 | App works on loopback but not through the proxy | Bind/host or firewall | Keep `127.0.0.1:8000`; check the proxy config and open 80/443. |
 | `Ctrl+C` or `systemctl stop` takes about 10 s | A browser tab holds `/ws`, or a job is mid-ffmpeg | Expected cap: the app cancels the work, then uvicorn force-cancels at 10 s. Close tabs or wait; the stop completes. |
@@ -102,10 +103,10 @@ flowchart TD
 | Symptom | Fix |
 | --- | --- |
 | Search says "Select at least one wrestler." | Check a wrestler box. |
-| A wrestler is missing from Search | No compiled CSV for that name; tabulate. |
+| A wrestler is missing from Search | No compiled data for that name; tabulate. |
 | Search finds nothing with known data | Ties are exact; move filters are substrings. Clear filters and retry. |
 | Export says "Run a search first." | Run a search before exporting. |
-| Find Clips returns nothing | Same filter issue; also confirm the match is in the compiled CSV. |
+| Find Clips returns nothing | Same filter issue; also confirm the match is in the compiled database. |
 | "Set a Tie Up, Team Move, or Opponent Move…" | Add at least one content filter before generating a reel. |
 | Reel extraction fails | Source video missing from `vids/taged/`, or invalid time range. Re-tabulate after restoring the video. |
 | "No clips were successfully extracted" | Every segment failed; check the source files and logs. |
@@ -126,7 +127,7 @@ flowchart TD
 | A team member disappears | Members not in the wrestler list are dropped by design. |
 | A name is rejected | Names/codes cannot contain `:`, `,`, `/`, `\`, or control characters. |
 | New move does not appear | Reload; check `configs-updated` fired and `/api/config` returns it. |
-| Old matches keep old names | Config edits do not rewrite tagged videos or CSVs. Re-log/re-tabulate. |
+| Old matches keep old names | Config edits do not rewrite tagged videos or compiled rows. Re-log/re-tabulate. |
 
 ## HTTP status quick reference
 

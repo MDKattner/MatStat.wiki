@@ -23,7 +23,7 @@ flowchart LR
 
 1. **Upload** the match into the untagged pool.
 2. **Log Match** to embed sequence chapters into the video.
-3. **Tabulate & Report** to rebuild the CSVs and the Excel workbook.
+3. **Tabulate & Report** to rebuild the compiled database and the Excel workbook.
 4. **Search**, **Combine Clips**, **Pattern Map**, and **Trends** to study the
    result.
 5. **Review & Fix** when a sequence was mistimed or miscoded; then re-tabulate.
@@ -33,7 +33,7 @@ flowchart LR
 | Page | Use it when… | Main output |
 | --- | --- | --- |
 | [[Log Match]] | A new match needs tagging | Tagged MKV in `vids/taged/` |
-| [[Tabulate & Report]] | Tagged matches changed, or you need the workbook | CSVs + `Team_Stats_*.xlsx` |
+| [[Tabulate & Report]] | Tagged matches changed, or you need the workbook | Compiled rows + `Team_Stats_*.xlsx` |
 | [[Combine Clips]] | You need film of a position or move | Reel in `vids/clips/` |
 | [[Search]] | You need to find and export sequences | On-screen results / CSV |
 | [[Pattern Map]] | You want to compare move profiles | PCA scatter / optional reel |
@@ -47,10 +47,10 @@ flowchart LR
 | --- | --- |
 | Log Match | Roster, moves, ties, ruleset outcomes |
 | Tabulate & Report | At least one tagged video; roster |
-| Search | Compiled CSVs |
-| Combine Clips | Compiled CSVs |
-| Pattern Map | Compiled CSVs |
-| Trends | Compiled CSVs with match dates |
+| Search | Compiled data |
+| Combine Clips | Compiled data |
+| Pattern Map | Compiled data |
+| Trends | Compiled data with match dates |
 | Review & Fix | Tagged videos |
 | Config Editor | Nothing beyond a reachable server |
 
@@ -65,7 +65,7 @@ flowchart TB
         V[Tagged video<br/>chapter per sequence]
     end
     subgraph Derived
-        C[Per-wrestler CSV]
+        C[Compiled database]
         R[Team_Stats workbook]
         S[Search results]
         P[PCA figure]
@@ -80,7 +80,7 @@ flowchart TB
     C --> H
 ```
 
-- The **video is authoritative**. CSV edits are not supported; fix the video
+- The **video is authoritative**. Compiled rows are not edited directly; fix the video
   through **Review & Fix** and re-tabulate.
 - **Points are stored, not recomputed on load.** Changing the active ruleset
   does not rewrite old rows; it marks the data stale until the next tabulation.

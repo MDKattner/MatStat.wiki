@@ -67,13 +67,18 @@ Public. Liveness only.
 
 ### `GET /readyz`
 
-Public. Checks that the data root is writable, the config loads, and `ffmpeg`
-is on `PATH`.
+Public. Checks that the data root is writable, the compiled-data database is
+present and has a matching schema, the config loads, and `ffmpeg` is on `PATH`.
 
 ```json
 {
   "status": "ok",
-  "checks": {"data_root": "ok", "config": "ok", "ffmpeg": "ok"}
+  "checks": {
+    "data_root": "ok",
+    "config": "ok",
+    "ffmpeg": "ok",
+    "database": "ok"
+  }
 }
 ```
 
@@ -180,7 +185,7 @@ returns `{"cancelled": true}`.
 | Kind | `result` |
 | --- | --- |
 | `tag` | `{"output": "demo.mkv", ...}` |
-| `compile_stats` | Per-wrestler CSVs, processed count, errors |
+| `compile_stats` | Per-wrestler row counts, processed count, errors |
 | `team_eval` | Report filename and sheet metadata |
 | `combine_clips` | `{"output", "segments", "errors"}` |
 | `batch_clips` | Per-wrestler results plus a summary |
@@ -212,7 +217,7 @@ shape.
 
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `wrestlers` | `list[str]` | `[]` | CSVs to search. Empty or `["All"]` means every compiled wrestler. |
+| `wrestlers` | `list[str]` | `[]` | Compiled wrestlers to search. Empty or `["All"]` means every compiled wrestler. |
 | `origins` | `list[str] \| null` | `null` | Exact row set (`video.mkv:chapter`), returned in order. Overrides all filters. |
 | `attack_mode` | `"All" \| "Attacking" \| "Defending"` | `"All"` | Main wrestler's role. |
 | `tie_up` | `str` | `""` | Exact main-wrestler tie/position. In dual mode, the half before `:`. |
@@ -225,7 +230,7 @@ shape.
 | `min_points` / `max_points` | `int` | `-20` / `20` | Inclusive **adjusted** net points. |
 | `min_raw_points` / `max_raw_points` | `int` | `-20` / `20` | Inclusive **raw** net points. |
 | `min_duration` / `max_duration` | `int \| null` | `null` | Sequence length in seconds. |
-| `sort_by` | `str` | `""` | CSV column name; empty keeps source order. |
+| `sort_by` | `str` | `""` | Column name; empty keeps source order. |
 | `ascending` | `bool` | `true` | Sort direction. |
 | `limit` | `int \| null` | `null` | Page size. |
 | `offset` | `int` | `0` | Page start. |
@@ -260,7 +265,7 @@ curl -sS -b cookies.txt \
 {"items": ["Alex Carter", "Jordan Lee"]}
 ```
 
-Lists compiled CSV stems, excluding the `UNKNOWN` sentinel. This is the
+Lists compiled wrestler names, excluding the `UNKNOWN` sentinel. This is the
 wrestler picker source; it does **not** read the roster.
 
 ### `POST /api/search`
@@ -485,7 +490,7 @@ Unlike `/api/search`, these match dicts omit `origin` and include
 ### `POST /api/combine-clips`
 
 Body: `QuerySpec` plus `use_stream_copy` (default `true`). Exactly one
-wrestler. Requires a compiled CSV (`404` otherwise) and at least one content
+wrestler. Requires compiled data (`404` otherwise) and at least one content
 filter or explicit `origins`. Returns a job id.
 
 ### `POST /api/combine-clips/batch`
