@@ -45,7 +45,9 @@ flowchart TD
 | `/readyz` returns `503` with `database` failing | `stats/wrestler_data/matstat.db` is missing, unreadable, or has a schema from another version | Check permissions; restore the database from backup or re-tabulate to recreate it. |
 | `502 Bad Gateway` | Proxy cannot reach the app | Check `systemctl status matstat` and the proxy's upstream `host:port`. |
 | App works on loopback but not through the proxy | Bind/host or firewall | Keep `127.0.0.1:8000`; check the proxy config and open 80/443. |
-| `Ctrl+C` or `systemctl stop` takes about 10 s | A browser tab holds `/ws`, or a job is mid-ffmpeg | Expected cap: the app cancels the work, then uvicorn force-cancels at 10 s. Close tabs or wait; the stop completes. |
+| `Ctrl+C` or `systemctl stop` takes a few seconds | A reel, compile, or team evaluation was running | Expected: the app cancels jobs and waits up to `MATSTAT_SHUTDOWN_GRACE` (default 10 s). The log names any job abandoned at the deadline. |
+| `Ctrl+C` or `systemctl stop` still takes ~15 s | A job ignored cancellation past the grace, so the watchdog forced the exit | Check `MatStat.log` for the abandoned job, then lower `MATSTAT_SHUTDOWN_GRACE` if you prefer a faster exit over letting work finish. |
+| `kill -USR1 <pid>` prints thread stacks | Expected diagnostic | The dump goes to stderr (the journal under systemd); use it to see where a stalled job is blocked. |
 | Shutdown never finishes | Build predates the bounded-shutdown fix, or a launcher omits `--timeout-graceful-shutdown` | Upgrade the package; pass the flag in custom launch commands. |
 
 ## Login and sessions

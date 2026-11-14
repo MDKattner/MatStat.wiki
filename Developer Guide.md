@@ -131,7 +131,7 @@ sequenceDiagram
     A-->>B: Job snapshot
 ```
 
-`JobManager` is a `ThreadPoolExecutor` with four workers. Each job gets a
+`JobManager` is a queue served by four **daemon** worker threads. Each job gets a
 `JobContext` for progress (`ctx.report`) and cancellation
 (`ctx.cancelled`, `ctx.cancel_event`). Job state is an immutable dataclass
 snapshot replaced under a lock. Finished jobs are pruned after five minutes.
@@ -145,13 +145,23 @@ Because everything is in memory, MatStat must run as **one process**. Do not add
 uvicorn workers; jobs, sessions, cancellation, and in-flight transcodes assume a
 single address space.
 
-Shutdown is bounded. On `SIGTERM`/`SIGINT` the lifespan cancels outstanding jobs
-and joins the worker pool. The `/ws` handler races its event queue against
-`websocket.receive()` so a closed tab (or uvicorn's shutdown close) always ends
-the handler task; without that race uvicorn's graceful shutdown waits on it
-forever. The launcher passes `--timeout-graceful-shutdown 10` as a backstop, and
-`uvicorn` records propagate to `MatStat.log` so shutdown diagnostics are
-visible there.
+Shutdown is bounded and cannot leave the shell waiting. On `SIGTERM`/`SIGINT`
+the lifespan sets every cancel event, drops queued jobs, kills tracked child
+processes, then waits up to `MATSTAT_SHUTDOWN_GRACE` (default 10 s) for running
+jobs to return. Jobs still running at the deadline are abandoned by name in the
+log; their worker threads are daemons, so they cannot block interpreter exit.
+A watchdog forces `os._exit` at grace plus five seconds. The `/ws` handler races
+its event queue against `websocket.receive()` so a closed tab (or uvicorn's
+shutdown close) always ends the handler task; without that race uvicorn's
+graceful shutdown waits on it forever. The launcher passes
+`--timeout-graceful-shutdown 10` as a backstop, and `uvicorn` records propagate
+to `MatStat.log` so shutdown diagnostics are visible there.
+
+Child processes are tracked in `scripts/processes.py`. Any tool started by the
+app goes through `run_tracked` (short ffprobe/mkvmerge/mkvpropedit calls) or
+`run_ffmpeg` (transcodes, HLS, clips), which register the `Popen` and start it
+in its own session so shutdown can kill the whole process group. Do not call
+`subprocess` from a route or helper directly.
 
 ## ffmpeg and HLS previews
 

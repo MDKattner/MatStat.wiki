@@ -45,7 +45,9 @@ expired; the REST API can still work.
 
 ## Jobs and sessions
 
-- Jobs run in a **bounded thread pool** (four workers) inside the single process.
+- Jobs run in a **bounded pool of four daemon worker threads** inside the single
+  process. Daemon threads are deliberate: a job stuck in a tool call cannot keep
+  the process alive once shutdown has finished.
 - Job state is **in memory** and finished jobs are pruned after five minutes.
   A restart loses job history; in-flight transcodes are lost and must be retried.
 - Cancellation is cooperative. ffmpeg jobs pass a cancel event, so cancelling a
@@ -53,12 +55,21 @@ expired; the REST API can still work.
 - Only **one session is active at a time**. A second login is rejected until the
   first logs out or expires (`MATSTAT_SESSION_HOURS`, default 12). Changing
   `MATSTAT_PASSWORD` without `MATSTAT_SECRET` invalidates sessions.
-- **Shutdown is bounded to 10 seconds.** On `SIGTERM`/`SIGINT` the app cancels
-  outstanding jobs, closes `/ws` clients, and stops the worker pool. The
-  packaged launcher passes `--timeout-graceful-shutdown 10`, so a stuck handler
-  is force-cancelled instead of hanging the process. `systemctl stop` can
-  therefore take up to 10 seconds while a reel or compile finishes cancelling.
-  Shutdown diagnostics are written to `MatStat.log` as well as the journal.
+- **Shutdown is bounded and always returns.** On `SIGTERM`/`SIGINT` the app
+  cancels outstanding jobs, drops queued ones, and kills child processes
+  (ffmpeg, ffprobe, mkvmerge, mkvpropedit) so a job blocked in a tool call
+  finishes immediately. It then waits up to `MATSTAT_SHUTDOWN_GRACE` seconds
+  (default 10) for running jobs to reach a cancel checkpoint. Jobs still
+  running at the deadline are abandoned: their worker threads are daemons and
+  die with the process, so the shell always returns. A watchdog forces the exit
+  if shutdown somehow overruns the grace by more than five seconds. The packaged
+  launcher also passes `--timeout-graceful-shutdown 10`, which bounds connection
+  handlers. `systemctl stop` can take up to the grace period while a reel or
+  compile cancels; an idle server stops in well under a second.
+- **Stalled shutdowns are diagnosable.** `kill -USR1 <pid>` dumps every thread's
+  stack to stderr (the journal under systemd), and a job abandoned at the grace
+  deadline is logged by name and kind. Shutdown diagnostics are written to
+  `MatStat.log` as well as the journal.
 
 ```mermaid
 stateDiagram-v2

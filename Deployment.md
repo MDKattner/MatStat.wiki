@@ -302,6 +302,7 @@ These apply to the package, `nix run`, and the module's `extraEnvironment`.
 | `MATSTAT_MIN_FREE_MB` | `1024` | Free-space reserve. |
 | `MATSTAT_HSTS_MAX_AGE` | `31536000` | HSTS max-age over HTTPS; `0` disables. |
 | `MATSTAT_VISIBLE_LOGGING` | `0` | Show the in-browser log panel. |
+| `MATSTAT_SHUTDOWN_GRACE` | `10` | Seconds shutdown waits for running jobs to cancel before abandoning them. Positive numbers only; invalid values fall back to 10. |
 | `MATSTAT_LOG_LEVEL` | `INFO` | File-log verbosity (`DEBUG`, `INFO`, `WARNING`, ...). Invalid values fall back to `INFO`. |
 | `MATSTAT_LOG_FILE` | `MatStat.log` | Log path, resolved against `MATSTAT_ROOT`. Rotates at 5 MiB with 3 backups. |
 
