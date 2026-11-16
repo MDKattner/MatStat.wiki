@@ -16,7 +16,7 @@ The **ruleset** (from `cfg/config.json`) provides a scoring map $\pi: C \to \mat
 
 $$\text{net}(s) = \sum_{c \in S^{+}} \pi(c) \;-\; \sum_{c \in S^{-}} \pi(c)$$
 
-Always from the tagged wrestler's perspective; the attacking flag is **not** consulted. Unknown codes are skipped (warning logged); `PIN` contributes 0. The compiled store keeps stored values verbatim; only legacy 9-column CSV rows parsed through the migration helper are recomputed (`attrs["points_source"]` records which path ran).
+Always from the tagged wrestler's perspective; the attacking flag is **not** consulted. Unknown codes are skipped (warning logged); `PIN` contributes 0. Rows are scored once during compilation; afterwards the store keeps those values verbatim, even if the active ruleset changes.
 
 ## 2. Adjusted net points — the pin bonus — `AdjustedNetPoints`
 
@@ -80,7 +80,7 @@ A **match** is a distinct video prefix $m = v(o)$ of the Origin index, so a matc
 
 ## 9. Perspective swap (dual-wrestler mode) — `storage.swap_perspective`
 
-Each row is inverted for the opponent's bucket: $\text{net} \to -\text{net}$, $\text{adj} \to -\text{adj}$, $M^{+} \leftrightarrow M^{-}$, $S^{+} \leftrightarrow S^{-}$, $a \to 1 - a$, $r \to \neg r$ (W↔L), and the colon-paired tie-up `"yours:theirs"` reversed to `"theirs:yours"`. This makes both wrestlers' compiled rows consistent from their own perspectives. The legacy CSV string helper `SwapPerspectiveCSV` still implements the same transform for tooling and tests.
+Each row is inverted for the opponent's bucket: $\text{net} \to -\text{net}$, $\text{adj} \to -\text{adj}$, $M^{+} \leftrightarrow M^{-}$, $S^{+} \leftrightarrow S^{-}$, $a \to 1 - a$, $r \to \neg r$ (W↔L), and the colon-paired tie-up `"yours:theirs"` reversed to `"theirs:yours"`. This makes both wrestlers' compiled rows consistent from their own perspectives.
 
 ## 10. PCA — `GenerateMoveMatrix` / `FirstPrincipalComponent` (web: `pca.py`)
 

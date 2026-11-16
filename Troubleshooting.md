@@ -118,7 +118,8 @@ flowchart TD
 | Patterns look identical across scopes | Small samples; the axes may not separate them. |
 | Trends says "No matches with a recorded date" | Add match dates and re-tabulate. |
 | Trends skips rows | Those sequences have no match date; the status line counts them. |
-| Plotly fails to load | The vendored `plotly.min.js` is missing and the CDN is unreachable; restore the static file. |
+| Plotly fails to load | Plotly is fetched on demand from `static/vendor/plotly.min.js` with a CDN fallback. Restore the vendored file (or allow the CDN) and reload. |
+| A tab looks empty for a moment on first open | Tabs mount lazily and load their data on first view; wait for the loading state to finish. |
 
 ## Configuration
 

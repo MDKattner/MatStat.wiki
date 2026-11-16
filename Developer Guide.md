@@ -95,16 +95,23 @@ thread pool so the event loop keeps serving HTTP and WebSocket traffic.
 `app.py` defines middleware in this order (FastAPI wraps the last-defined
 outermost):
 
-1. **Security headers** — `nosniff`, `DENY` framing, `no-referrer`, a strict
-   CSP, and HSTS over HTTPS. Defined last so it covers redirects and
-   short-circuit `401`/`403`/`413` responses.
-2. **Auth gate** — public paths pass; unauthenticated `/api/*` gets JSON `401`;
+1. **Gzip** — a raw ASGI middleware (outermost, so it sees the final headers
+   and body) compresses text-shaped `200` responses between 1 KiB and 512 KiB
+   when the request sends `Accept-Encoding: gzip`, and adds
+   `Vary: Accept-Encoding`. Video, downloads, and files above the cap pass
+   through untouched. It is raw ASGI rather than `BaseHTTPMiddleware` because
+   the latter hands back a streaming proxy with no `body` to compress.
+2. **Security headers** — `nosniff`, `DENY` framing, `no-referrer`, a strict
+   CSP, and HSTS over HTTPS. Defined last among the `@app.middleware` helpers so
+   it covers redirects and short-circuit `401`/`403`/`413` responses.
+3. **Auth gate** — public paths pass; unauthenticated `/api/*` gets JSON `401`;
    other paths redirect to `/login`. `/ws` authenticates itself because
    WebSockets bypass HTTP middleware.
-3. **CSRF origin guard** — state-changing requests carrying an `Origin` must
+4. **CSRF origin guard** — state-changing requests carrying an `Origin` must
    match `Host`.
-4. **Request size guard** — rejects oversized bodies before multipart parsing.
-5. **No-stale-cache** — HTML/CSS/JS get `Cache-Control: no-cache`.
+5. **Request size guard** — rejects oversized bodies before multipart parsing.
+6. **No-stale-cache** — HTML/CSS/JS get `Cache-Control: no-cache`. Generated
+   HLS segments set their own immutable one-year cache header and are skipped.
 
 Auth is enabled by default and fails fast when no password is configured.
 `MATSTAT_AUTH=off` disables the gate entirely and is for trusted machines only.
@@ -179,7 +186,9 @@ Never call `subprocess` from a route.
    requests cannot wipe the workspace.
 
 Previews are disposable. Deleting a video purges its preview; stale directories
-are safe to remove.
+are safe to remove. Segments live in a per-source-identity directory and are
+served with a one-year `immutable` cache header, so the browser reuses them
+across playlist polls and a re-opened preview.
 
 ## Domain layer
 
@@ -195,6 +204,15 @@ are safe to remove.
   compilation. Stored points are trusted on load; only legacy 9-column CSV rows
   imported through the parsing helper are recomputed. Frame columns and
   semantics still come from the `COL_*` constants.
+  Use `storage.load_frames(names)` when a request needs several wrestlers: it
+  reads all of them in one snapshot and one joined query. `load_wrestler_frame`
+  and `load_all_frames` are thin wrappers around it, so there is only one load
+  path to reason about.
+- **Caches** — the audit listing caches each video's probe per
+  `(path, mtime, size)` and prunes entries for files it no longer sees; Pattern
+  Map and Trends cache their figures against `storage.database_identity()` (main
+  DB plus `-wal`) and, for Pattern Map, the roster mtime. Any compile or roster
+  edit changes the key, so no request has to invalidate these caches by hand.
 - **Scoring** — `CalculateNetPoints`, `AdjustedNetPoints`, and the active
   ruleset produce per-sequence points. Changing a ruleset never rewrites stored
   rows; the manifest (and the latest `compile_runs` row) exposes the mismatch as
@@ -223,15 +241,26 @@ The SPA is plain ES modules — no framework, no bundler.
 - `index.html` holds the tab buttons, one `#<tab>-root` per tab, and the config
   dialog. `app.py` strips the log and logout markup when those features are
   disabled.
-- `app.js` boots the app, handles tab switching, loads config, owns the config
-  dialog, and keeps the ruleset provenance banner in sync.
+- `app.js` boots the app, handles tab switching, owns the config dialog, and
+  keeps the ruleset provenance banner in sync. Tabs are registered in
+  `TAB_MOUNTS` and mounted the first time they are shown (`ensureTabMounted`);
+  `initTabs` runs after the auth-redirect fetch wrapper is installed and mounts
+  the initially visible tab.
 - `components.js` holds shared widgets: `el()`, `queryPanel()`, `checkList()`,
   `filterList()`, `configCombo()`, `videoPlayer()`, `fetchJson()`,
-  `pollJob()`, and `showToast()`. Build DOM with `el()`; do not hand-write HTML.
+  `loadConfig()`, `pollJob()`, `ensurePlotly()`, `ensureHls()`, and
+  `showToast()`. Build DOM with `el()`; do not hand-write HTML.
+  `loadConfig()` memoizes the single `/api/config` fetch for every tab, and
+  `invalidateConfig()` (called after a config save) drops it.
 - `tabs/*.js` each export a `mount*(root)` function and own a state object.
   They load options and configs on mount and listen for the
   `configs-updated` window event.
+- `pollJob()` resolves from `job_progress`/`job_finished` WebSocket events and
+  falls back to a 5 s HTTP poll, so a background job no longer polls every
+  400 ms. It returns via `onWs` handlers that it unsubscribes on settle.
 - `ws.js` maintains the WebSocket and renders the optional log dock.
+  `onWs(type, handler)` returns an unsubscribe function; `offWs` removes a
+  handler explicitly.
 
 Tab ids:
 
@@ -246,9 +275,13 @@ Tab ids:
 | Review & Fix | `audit` | `#audit-root` | `tabs/audit.js` |
 
 Plotly and hls.js are vendored under `static/vendor/`; the CSP forbids
-third-party scripts. Inline styles are allowed because Plotly injects them.
-Versions, upstream URLs, hashes, and the update procedure live in
-`scripts/web/static/vendor/README.md`.
+third-party scripts. They are loaded on demand (`ensurePlotly()` /
+`ensureHls()`), not from `index.html`, so the initial page load only fetches the
+SPA shell. `ensurePlotly` tries the vendored copy first and falls back to the
+CDN, which is the one intentional third-party fetch; if an operator needs an
+air-gapped install, keep the vendored file present. Inline styles are allowed
+because Plotly injects them. Versions, upstream URLs, hashes, and the update
+procedure live in `scripts/web/static/vendor/README.md`.
 
 ## Tests
 

@@ -208,6 +208,31 @@ find /var/lib/matstat/tmp -maxdepth 1 -name 'clip_gen_*' -type d -mtime +1
 Do not delete `stats/wrestler_data/matstat.db` or `manifest.json`; the database
 holds the compiled rows and the manifest is what makes ruleset staleness visible.
 
+## Performance and caching
+
+Everything cached lives in the single process; restarting the service clears it
+and costs only recomputation.
+
+- **Audit probes** — the Review & Fix listing probes each tagged video once and
+  reuses the result until that file's size or mtime changes. Re-tagging or
+  replacing a video invalidates it automatically.
+- **Pattern Map / Trends figures** — cached per control setting against the
+  compiled database (main file plus `-wal`) and the roster file. A compile or
+  roster edit invalidates them, so a cached figure is never stale.
+- **Compiled frames** are read on demand for each request; there is no frame
+  cache to invalidate after a compile.
+- **HTTP compression** — text responses (HTML/CSS/JS/JSON/CSV) between 1 KiB
+  and 512 KiB are gzipped when the browser accepts it. HLS playlists/segments,
+  file downloads, and large files such as the vendored Plotly build are served
+  uncompressed.
+- **HLS segments** are served with a one-year `immutable` cache header. Browsers
+  reuse them across playlist polls and re-opened previews; deleting the video
+  or clearing `tmp/preview/` is what removes them.
+
+If you front MatStat with a reverse proxy, leave its own gzip setting enabled or
+disabled as you prefer: the app sets `Vary: Accept-Encoding` and never
+double-encodes a response that already carries `Content-Encoding`.
+
 ## Security posture
 
 - Keep `MATSTAT_AUTH=on` for anything reachable beyond a trusted LAN.

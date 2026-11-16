@@ -12,7 +12,9 @@ as CSV.
 
 Search reads `stats/wrestler_data/matstat.db`, not tagged videos. Run
 **Tabulate All Logged Matches** in [[Tabulate & Report]] after logging or editing
-matches. The wrestler list only contains athletes with compiled rows.
+matches. The wrestler list comes from `cfg/Wrestlers.json` (plus any compiled
+names missing from the roster), so the selector is populated before the first
+compile; a wrestler with no compiled rows simply returns no matches.
 
 ## Filters
 
@@ -26,7 +28,7 @@ both pages.
 | **Tie Up:** | Exact tie/position match on the main wrestler's side. |
 | **Team Move:** | Substring match against the main wrestler's moves by default. |
 | **Opponent Move:** | Substring match against the opponent's moves. |
-| **Min Adj. Pts / Max Adj. Pts:** | Inclusive range on adjusted net points (`-20` to `20` by default). |
+| **Min Adj. Pts / Max Adj. Pts:** | Inclusive range on adjusted net points (unbounded unless you enter a value). |
 
 In dual-wrestler matches, `Tie Up:` filters the main wrestler's half of the
 stored `yours:theirs` value. The API supports opponent tie, exact move matching,
@@ -96,7 +98,7 @@ Two details matter:
 | Symptom | Fix |
 | --- | --- |
 | "Select at least one wrestler." | Check at least one box. |
-| A wrestler is missing from the list | No compiled data for that name. Tabulate first, and check roster spelling. |
+| A wrestler is missing from the list | Check `cfg/Wrestlers.json`; the list is the roster plus compiled names. Tabulating does not add a name that is absent from both. |
 | No results with an obviously valid match | Move filters are substrings but ties are exact. Clear filters and search again. |
 | Export says "Run a search first." | Run a search before exporting. |
 | Preview shows the wrong position | The preview seeks to the server's start time; confirm the row's time range. |

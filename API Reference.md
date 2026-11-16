@@ -227,17 +227,17 @@ shape.
 | `move_match` | `"substring" \| "exact"` | `"substring"` | How move filters match. Ties are always exact. |
 | `match_result` | `"" \| "W" \| "L"` | `""` | Filter by recorded result. |
 | `min_date` / `max_date` | `str` | `""` | Inclusive `YYYY-MM-DD` bounds. |
-| `min_points` / `max_points` | `int` | `-20` / `20` | Inclusive **adjusted** net points. |
-| `min_raw_points` / `max_raw_points` | `int` | `-20` / `20` | Inclusive **raw** net points. |
+| `min_points` / `max_points` | `int \| null` | `null` | Inclusive **adjusted** net points; `null` is unbounded. |
+| `min_raw_points` / `max_raw_points` | `int \| null` | `null` | Inclusive **raw** net points; `null` is unbounded. |
 | `min_duration` / `max_duration` | `int \| null` | `null` | Sequence length in seconds. |
 | `sort_by` | `str` | `""` | Column name; empty keeps source order. |
 | `ascending` | `bool` | `true` | Sort direction. |
 | `limit` | `int \| null` | `null` | Page size. |
 | `offset` | `int` | `0` | Page start. |
 
-Ranges are inclusive and applied even when only one bound is meaningful, which
-is why the defaults are `-20…20`. Raise them explicitly for high-scoring
-seasons or wide raw-point ranges.
+Each range is applied only when at least one of its bounds is supplied. Omit
+both bounds (the default) to leave that range unbounded, so high-scoring
+sequences such as a pin bonus are never filtered out silently.
 
 Example:
 

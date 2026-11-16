@@ -37,7 +37,8 @@ The panel is the same one used by [[Search]]:
 - **Tie Up:** exact main-wrestler position.
 - **Team Move:** substring against main-wrestler moves.
 - **Opponent Move:** substring against opponent moves.
-- **Min Adj. Pts / Max Adj. Pts:** inclusive adjusted-points range.
+- **Min Adj. Pts / Max Adj. Pts:** inclusive adjusted-points range; unbounded
+  unless you enter a value.
 
 ## 2. Find clips
 
