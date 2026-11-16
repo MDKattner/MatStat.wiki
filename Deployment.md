@@ -14,7 +14,8 @@ live in [[Troubleshooting]].
 - Disk space for video. Uploads and reels live under the data root, which keeps a
   configurable free-space reserve.
 - For a public deployment: a DNS name and a TLS-terminating reverse proxy (Caddy
-  or Nginx). There is no OCI/Docker image.
+  or Nginx). A [Dockerfile](#run-as-a-docker-container) is included for non-Nix
+  hosts that deploy with containers; NixOS users should use the module.
 
 > **Never run multiple uvicorn workers.** Jobs, cancellation, sessions, and
 > in-flight transcodes are held in process memory.
@@ -218,6 +219,66 @@ MATSTAT_PASSWORD='strong password' uvicorn scripts.web.app:app --timeout-gracefu
 
 `nix run .#` uses the current directory as the data root. Isolate a test run with
 `MATSTAT_ROOT=$(mktemp -d)`.
+
+## Run as a Docker container
+
+This path is **only for hosts without Nix or NixOS**. It is a deployment
+convenience, not a second packaging output: on NixOS use the module above, and
+on any host with Nix prefer `nix build .#default` (see
+[Run from source](#run-from-source) and the systemd example).
+
+The repository ships a minimal `Dockerfile`. It builds `packages.default` from
+the pinned `flake.lock` inside the official `nixos/nix` image, so the host only
+needs Docker or Podman — no Nix installation. The container runs MatStat as a
+single process, and all mutable state lives in `/data`.
+
+Build from the repository root:
+
+```bash
+docker build -t matstat:0.2.2 .
+# Podman: podman build -t matstat:0.2.2 .
+```
+
+Only the tracked application sources are copied in. `.dockerignore` excludes
+`vids/`, `stats/`, `tmp/`, the wiki, `tests/`, and a real `cfg/Wrestlers.json`,
+so personal data and media can never end up in an image. On first start the
+entrypoint creates the data tree and copies the packaged default config only
+where a file does not already exist, exactly like the NixOS module's
+`ExecStartPre`.
+
+Run it with a named volume and the usual environment variables:
+
+```bash
+docker volume create matstat-data
+docker run -d --name matstat \
+  -p 127.0.0.1:8000:8000 \
+  -v matstat-data:/data \
+  --restart unless-stopped \
+  -e MATSTAT_PASSWORD='a long passphrase' \
+  -e MATSTAT_SECRET="$(openssl rand -hex 32)" \
+  matstat:0.2.2
+curl -fsS http://127.0.0.1:8000/readyz
+```
+
+- Authentication is on by default. Without `MATSTAT_PASSWORD` the container
+  exits with the usual startup error; `-e MATSTAT_AUTH=off` is for a trusted
+  LAN only. A stable `MATSTAT_SECRET` keeps sessions valid across restarts.
+- Everything writable lives under `/data`: `cfg/`, `vids/`, `stats/`, `tmp/`,
+  and `MatStat.log`. Back up that volume; the layout and backup steps are in
+  [[Operations]].
+- Do not run more than one container against the same volume. Jobs, sessions,
+  and transcodes are in memory and assume a single process.
+- The image sets `MATSTAT_HOST=0.0.0.0` and `MATSTAT_PORT=8000`. Publish to
+  loopback only (`-p 127.0.0.1:8000:8000`) when a proxy runs on the host.
+- Behind a TLS proxy, set `MATSTAT_SECURE_COOKIE=1` and
+  `MATSTAT_FORWARDED_ALLOW_IPS` to the proxy's address as seen from the
+  container (the Docker bridge gateway, often `172.17.0.1`, when the proxy is
+  another container's host). See [Put MatStat behind HTTPS](#put-matstat-behind-https).
+- To upgrade, rebuild the image from the new revision and recreate the
+  container with the same volume. Existing config is never overwritten.
+
+`MATSTAT_PACKAGE_DIR` overrides the packaged launcher location (`/app/result`)
+if you mount a `nix build` output yourself; it is not needed for normal use.
 
 ## Put MatStat behind HTTPS
 
