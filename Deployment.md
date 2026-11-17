@@ -227,10 +227,13 @@ convenience, not a second packaging output: on NixOS use the module above, and
 on any host with Nix prefer `nix build .#default` (see
 [Run from source](#run-from-source) and the systemd example).
 
-The repository ships a minimal `Dockerfile`. It builds `packages.default` from
-the pinned `flake.lock` inside the official `nixos/nix` image, so the host only
-needs Docker or Podman — no Nix installation. The container runs MatStat as a
-single process, and all mutable state lives in `/data`.
+The repository ships a minimal, two-stage `Dockerfile`. It builds
+`packages.default` from the pinned `flake.lock` inside the official `nixos/nix`
+image, so the host only needs Docker or Podman — no Nix installation. The
+builder keeps Nix and every build input; the final image is the same minimal
+`nixos/nix` base plus only MatStat's runtime closure (Python, ffmpeg,
+mkvtoolnix, the app). The container runs MatStat as a single process, and all
+mutable state lives in `/data`.
 
 Build from the repository root:
 
