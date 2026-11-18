@@ -101,6 +101,18 @@ Shortcuts are ignored while typing in an input, and while the tab is hidden.
 The video player uses progressive HLS, so playback can begin a few seconds after
 you select a video even while the rest of the file is still transcoding.
 
+Controls show a visible outline when reached with **Tab**, so keyboard focus is
+easy to follow. Long jobs report progress in the status line as well as in the
+progress bar.
+
+**Readability.** The theme selector lives in **Config Editor → Appearance** and
+changes only your browser. Besides the colour themes it offers **High Contrast
+(dark)** and **High Contrast (light)**, which use black or white backgrounds and
+hard borders and clear WCAG AA by a wide margin. If your operating system has
+"increase contrast" switched on, the app picks the matching High Contrast theme
+automatically until you choose something else. See
+[[Configuration Editor#Appearance]] for the full behaviour.
+
 ## Logging out and sessions
 
 Only one session is active at a time. Signing in on a second device is rejected

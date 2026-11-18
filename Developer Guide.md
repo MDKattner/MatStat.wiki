@@ -32,10 +32,15 @@ scripts/
 │   ├── configs.py        # pydantic models for the config editor
 │   └── static/
 │       ├── index.html
+│       ├── login.html
 │       ├── css/
+│       │   ├── themes.css      # user-selectable palettes
+│       │   └── app.css         # structure + theme-independent styling
 │       └── js/
 │           ├── app.js          # boot, tabs, config dialog, banner
 │           ├── components.js   # shared UI components
+│           ├── themes.js       # theme list, persistence, OS preference
+│           ├── theme-init.js   # pre-paint theme attribute
 │           ├── ws.js           # WebSocket client + log dock
 │           ├── login.js
 │           └── tabs/           # one module per tab
@@ -261,6 +266,34 @@ The SPA is plain ES modules — no framework, no bundler.
 - `ws.js` maintains the WebSocket and renders the optional log dock.
   `onWs(type, handler)` returns an unsubscribe function; `offWs` removes a
   handler explicitly.
+
+### Theming and accessibility
+
+`css/themes.css` owns colour. Each theme is one `:root[data-theme="<id>"]` block
+that defines the same custom properties: surfaces (`--bg`, `--bg-raised`,
+`--bg-input`), `--border`, `--text`/`--text-dim`, `--accent`/`--accent-hover`/
+`--accent-soft`, and the status colours plus their matching on-colours
+(`--on-accent`, `--on-success`, `--on-warning`, `--on-error`). `app.css` never
+hardcodes a palette colour for UI chrome, so a new theme needs no component
+changes; `::selection`, `accent-color`, focus rings, segmented controls, active
+list rows, and the connection badge all derive from the tokens.
+
+`js/themes.js` exports the ordered `THEMES` list (the Config Editor dropdown is
+built from it), `currentTheme()`/`applyTheme()`, and `defaultTheme()`.
+`theme-init.js` is a classic script loaded in `<head>` on both `index.html` and
+`login.html`; it sets `data-theme` before first paint to avoid a flash. The
+choice is stored in `localStorage["matstat-theme"]` and is never sent to the
+server. With nothing saved, `defaultTheme()` follows the OS: High Contrast when
+`(prefers-contrast: more)` matches, otherwise Catppuccin Mocha or Latte by
+`(prefers-color-scheme)`. `initTheme()` subscribes to both media queries and to
+the `storage` event, applies changes immediately, and broadcasts
+`theme-changed` so Plotly charts re-render (Plotly bakes colours into SVG at
+draw time, so `stylePlotLayout()` re-reads the tokens).
+
+Keep both High Contrast palettes at or above the targets enforced by
+`tests/test_theme_contrast.py`: 7:1 for body text and 4.5:1 for every status and
+on-colour pair. The test parses `themes.css` directly, so renaming a token or
+adding a theme without its on-colours fails fast.
 
 Tab ids:
 

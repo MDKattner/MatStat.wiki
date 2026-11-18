@@ -30,6 +30,38 @@ reloads the roster from disk so a retry is meaningful.
 On success the app broadcasts `configs-updated`; every tab reloads its lists
 without a page refresh.
 
+## Appearance
+
+The **Theme** selector at the top of the dialog changes the look of the web app
+for the current browser only. It is applied immediately and saved to
+`localStorage`, so it survives reloads but does not change the server, the
+stored config, or what other users and devices see.
+
+Until you pick a theme, the app follows the operating system: **Catppuccin
+Mocha** when the desktop is in dark mode and **Catppuccin Latte** when it is in
+light mode. If the OS switches mode and you have never chosen a theme, the app
+switches with it. Picking any theme in the list, including one of the
+Catppuccin options, pins that choice until you pick another.
+
+**High Contrast (dark)** and **High Contrast (light)** are the accessibility
+choices, modelled on VS Code's Default High Contrast themes. They use pure black
+or white backgrounds, hard borders, and saturated accents so every text pair
+clears WCAG AA with room to spare (the dark variant stays above 8:1 throughout).
+Pick one if the regular palettes are hard to read, for example on a projector,
+in a bright room, or when you use a high-contrast display setting.
+
+You do not have to pick one manually. With no saved theme, the app also follows
+the operating system's **increase contrast** setting: when the desktop asks for
+more contrast, the app starts in the High Contrast theme that matches the
+current light/dark mode, and it switches to it live if you turn that setting on
+while the app is open. An explicit theme choice always wins over the OS
+setting; choose one of the regular themes to get them back.
+
+The other choices are Neofusion, Dracula, Nord, Gruvbox Dark, Tokyo Night, One
+Dark, Solarized Dark, and GitHub Dark. The choice also carries over to the login
+page on the same browser. Charts re-render with the active theme when they are
+loaded again.
+
 ## Moves
 
 The technique vocabulary used by **Main Wrestler Moves** and **Opponent
