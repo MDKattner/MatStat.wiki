@@ -1,21 +1,19 @@
 # MatStat Wiki
 
-MatStat is a Python 3.13 suite for the statistical analysis of **folkstyle
-wrestling film**. You upload match video, log each scoring sequence with its
-tie-up, moves, and scorebook outcome, and MatStat compiles that into per-wrestler
-sequence data, Excel reports, searchable film, and move/position-specific
-highlight reels.
+MatStat is a browser app for a wrestling staff. It turns match film into
+per-wrestler numbers, an Excel report, searchable video, and highlight reels for
+a move or position.
 
-The whole product is a single-tenant FastAPI web app. One instance serves one
-coaching staff, keeps its data in one directory, and is reached through a
-browser over HTTPS.
+You upload a match, mark each scoring exchange as you watch, and save. From
+there you can tabulate the season, pull a report, and cut film. One installation
+serves one coaching staff.
 
 ## Choose your path
 
 | I want to… | Start here |
 | --- | --- |
 | Learn the app and tag my first match | [[Getting Started]] |
-| Look up a term ("tie-up", "adjusted points", "origin") | [[Glossary]] |
+| Look up a term ("tie-up", "adjusted points") | [[Glossary]] |
 | Log a match, tabulate, report, or cut film | [[User Manual]] |
 | Install or upgrade a server | [[Deployment]] |
 | Run, back up, or monitor an instance | [[Operations]] |
@@ -24,69 +22,36 @@ browser over HTTPS.
 | Work on the code | [[Developer Guide]] |
 | Understand the statistics | [[Mathematics]] |
 
-## How the pieces fit
-
-```mermaid
-flowchart LR
-    A[Upload video] --> B[Log Match<br/>tag sequences]
-    B --> C[(Tagged video<br/>chapter metadata)]
-    C --> D[Tabulate & Report]
-    D --> E[(compiled database)]
-    E --> F[Search]
-    E --> G[Pattern Map]
-    E --> H[Trends]
-    E --> I[Combine Clips]
-    C --> J[Review & Fix]
-    E --> J
-    F --> I
-    G --> I
-    D --> K[(Team_Stats.xlsx)]
-```
-
-The **tagged video is the source of truth**. Logging writes chapter metadata
-into an MKV; tabulation reads those chapters back into rows in a local SQLite
-database; search, pattern maps, trends, and reels all read that compiled
-database. Editing a match means re-logging the video, then re-tabulating.
-
-## The interface at a glance
+## The tabs
 
 | Tab | What it does | Guide |
 | --- | --- | --- |
-| **Log Match** | Upload video and log attacking/defending sequences | [[Log Match]] |
-| **Tabulate & Report** | Compile rows into the database and build the Excel workbook | [[Tabulate & Report]] |
-| **Combine Clips** | Find sequences and cut a highlight reel | [[Combine Clips]] |
+| **Log Match** | Upload film and mark attacking and defending exchanges | [[Log Match]] |
+| **Tabulate & Report** | Turn logged matches into report data and build the workbook | [[Tabulate & Report]] |
+| **Combine Clips** | Find exchanges and cut a highlight reel | [[Combine Clips]] |
 | **Search** | Filter sequences and export CSV | [[Search]] |
-| **Pattern Map** | PCA scatter of offensive/defensive move profiles | [[Pattern Map]] |
-| **Trends** | Per-match points over a season | [[Trends]] |
-| **Review & Fix** | Edit a logged match and re-embed metadata | [[Review & Fix]] |
-| **Config Editor** (gear icon) | Moves, ties, wrestlers, teams, rulesets | [[Configuration Editor]] |
+| **Pattern Map** | Compare each wrestler's mix of moves on a scatter plot | [[Pattern Map]] |
+| **Trends** | Chart one wrestler's points across the season | [[Trends]] |
+| **Review & Fix** | Correct a logged match, then tabulate again | [[Review & Fix]] |
+| **Config Editor** (gear icon) | Moves, ties, wrestlers, teams, score codes, theme | [[Configuration Editor]] |
 
-## Conventions used in this wiki
+## How a match moves through MatStat
 
-- **Data root** — the directory holding `cfg/`, `vids/`, `stats/`, and `tmp/`.
-  Every path in the app is relative to it. Deployments set `MATSTAT_ROOT`; the
-  NixOS module defaults it to `/var/lib/matstat`.
-- **Synthetic examples** — screenshots use a fabricated six-wrestler roster
-  (Falcons, Bears, Wolves) and test-pattern video. No real athlete data appears
-  in this wiki.
-- **Commands** — shell snippets assume you are in the repository root unless a
-  step says otherwise. Deployment snippets show both the NixOS module and a
-  plain systemd host.
+1. Upload the film in **Log Match**.
+2. Mark each scoring exchange, describe it, and click **Finish & Log Match**.
+3. Open **Tabulate & Report** so the match becomes part of the season's data.
+4. Use **Search**, **Pattern Map**, **Trends**, and **Combine Clips** on the
+   tabulated results.
 
-## Development and deployment
+If a match was logged wrong, correct it in **Review & Fix** and tabulate again.
+The report and every analysis page read from the tabulated results, not from
+the film directly.
 
-- Development uses the flake dev shell: `nix develop`, then
-  `MATSTAT_AUTH=off uvicorn scripts.web.app:app --reload --timeout-graceful-shutdown 10`.
-- Deployment is the `nixosModules.default` NixOS module or `nix build .#default`
-  plus your own service manager. There is no OCI image.
-- MatStat always runs as **one process**. Jobs, cancellation, sessions, and
-  in-flight transcodes live in memory.
+## About this wiki
 
-See [[Deployment]] for the install paths and [[Developer Guide]] for the module
-layout, job system, and test suite.
-
----
-
-> This wiki is versioned as a git submodule at `wiki/` in the MatStat repository.
-> Clone with `git submodule update --init`; changes are published to the wiki's
-> `master` branch.
+- Screenshots use a made-up six-wrestler roster (Falcons, Bears, Wolves) and
+  test-pattern video. No real athlete data appears here.
+- **Mathematics** explains how points are calculated; the workflow pages assume
+  you only need the results.
+- **Deployment** and **Operations** are for whoever runs the server. Everyone
+  else can ignore them.

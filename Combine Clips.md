@@ -1,139 +1,101 @@
 # Combine Clips
 
-**Combine Clips** finds sequences with the shared query panel and cuts them into
-a single highlight reel. It works for one wrestler at a time from the main
-button, and for every selected wrestler with a batch job.
+**Combine Clips** finds exchanges that match your filters and cuts them into one
+highlight reel. It works for a single wrestler, or for a whole team in one batch.
 
-> **Audience:** Coaches and data-entry users.
+> **Who this page is for:** coaches and data-entry staff.
 
 ![Combine Clips after finding double-leg sequences and generating a reel](images/combine-clips.png)
 
 ## Before you start
 
-- Compiled data exists for the wrestlers you want. Run [[Tabulate & Report]]
-  first.
-- The tagged source videos are still in `vids/taged/`. Reels are cut from them;
-  deleting a source video removes future clips for those rows.
-- You have at least one **Tie Up**, **Team Move**, or **Opponent Move** filter
-  set. Reel generation refuses an unfiltered "whole season" request.
+- The wrestlers have tabulated results. Run [[Tabulate & Report]] first.
+- Their film is still logged. Reels are cut from your logged matches, so
+  deleting a match removes those exchanges from future reels.
+- You have set at least one of **Tie Up**, **Team Move**, or **Opponent Move**.
+  The app will not cut an unfiltered "whole season" reel.
 
-## Workflow
+## Choose wrestlers and filters
 
-```mermaid
-flowchart LR
-    A[Select wrestlers + filters] --> B[Find Clips]
-    B --> C[Review matched sequences]
-    C --> D[Generate Reel]
-    D --> E[Play / Download / Delete]
-    E --> F[Reel Versions list]
-```
-
-## 1. Select wrestlers and filters
-
-The panel is the same one used by [[Search]]:
+The panel is the same one used by [[Search]], so it behaves the same on both
+pages:
 
 - **Wrestlers:** one or more athletes. The team dropdown narrows the list.
 - **Attack/Defense:** `All`, `Attacking`, or `Defending`.
-- **Tie Up:** exact main-wrestler position.
-- **Team Move:** substring against main-wrestler moves.
-- **Opponent Move:** substring against opponent moves.
-- **Min Adj. Pts / Max Adj. Pts:** inclusive adjusted-points range; unbounded
-  unless you enter a value.
+- **Tie Up:** the main wrestler's starting position. Matches must be exact.
+- **Team Move:** part of a move name used by the main wrestler.
+- **Opponent Move:** part of a move name used by the opponent.
+- **Min Adj. Pts / Max Adj. Pts:** an optional range of adjusted points.
 
-## 2. Find clips
+## Find the clips
 
-Click **Find Clips**. MatStat runs `POST /api/clips/find` and fills **Matched
-Sequences** with rows such as:
+Click **Find Clips**. The **Matched Sequences** card fills with rows such as:
 
 ```text
 Alex Carter | demo_alex_vs_jordan.mkv [0:06-0:12] A | collar tie | double | +3 pts | W
 ```
 
-The status reads `Found N matching sequence(s).` Click any row to preview that
-exact sequence before committing to a reel. The count in the card legend is the
-number of segments that will be extracted.
+The status tells you how many exchanges were found. The number in the card
+legend is the number of segments the reel will contain. Click a row to watch that
+exchange before you commit to a reel.
 
-If nothing matches, the status names the wrestler and filter. Loosen the filter
-or re-tabulate.
+If nothing matches, the status names the wrestler and filter. Loosen the filter,
+or tabulate again if the match is new.
 
-## 3. Generate a reel
+## Generate the reel
 
 Click **Generate Reel**.
 
-- **One wrestler selected** — sends `POST /api/combine-clips` and builds one reel.
-- **Two or more selected** — sends `POST /api/combine-clips/batch` and builds a
-  reel per wrestler. The output lists `✓`/`✗` per athlete and a summary such as
+- **One wrestler selected** builds one reel.
+- **Two or more selected** builds a reel per wrestler. The output lists each
+  athlete with a tick or a cross and a summary such as
   `Batch complete. 3 succeeded, 0 failed.`
 
-The job extracts each matched sequence from its tagged source, concatenates the
-segments, and writes the result to `vids/clips/`. Progress is reported per
-segment. Cancelling the job stops extraction at the next segment.
+Progress is reported exchange by exchange. Cancelling stops at the next segment
+and keeps the reels that are already finished.
 
-### Output naming
+### Reel names
 
-```text
-<Wrestler>_<FilterType>_<FilterItem>_<YYYYMMDD-HHMMSS>.mkv
-```
+Each reel is named after the wrestler, the filter that produced it, and the date
+and time, for example
+`Alex_Carter_Move_Used_double_20261109-163919.mkv`. Because the time is part of
+the name, a new reel never overwrites an old one. The newest version of each reel
+is marked **latest**.
 
-`FilterType` is the first non-empty filter in this order: `Starting Tie`,
-`Move Used`, `Move Defended`. For example:
-
-```text
-Alex_Carter_Move_Used_double_20261109-163919.mkv
-```
-
-Existing reels are never overwritten; a numeric suffix is added if two run in the
-same second. On success MatStat also updates the **latest pointer**:
-
-```text
-<Wrestler>_<FilterType>_<FilterItem>_latest.mkv -> newest version
-```
-
-## 4. Play, download, delete
+## Play, download, delete
 
 After a single reel:
 
-- **Play Reel** streams the generated file through the same HLS player.
-- **Download** saves the MKV.
-- **Delete Reel** removes the file after confirmation.
+- **Play Reel** opens it in the preview player.
+- **Download** saves the file.
+- **Delete Reel** removes it, after a confirmation.
 
-For any generated reel, the **Reel Versions** panel groups files by base name and
-marks the current one `(latest)`. Each version has **Play**, **Download**, and
-**Delete**. Deleting a version leaves the other versions and the latest pointer
-alone unless the pointer itself is removed.
+The **Reel Versions** panel lists every version of every reel, grouped by name.
+Each version has **Play**, **Download**, and **Delete**. Deleting one version
+does not touch the others.
 
-## Stream copy vs. re-encode
-
-The UI requests `use_stream_copy: true`. Extraction and concatenation then avoid
-re-encoding, which is fast and lossless. If a source's codecs are incompatible
-with the container, MatStat's ffmpeg pipeline may need to re-encode; the job
-still produces a reel, but it takes longer. The API accepts
-`use_stream_copy: false` when you need a normalized output.
-
-## Batch reels
-
-Batch mode is the fastest way to produce a film packet for a dual:
+## Batch reels for a dual
 
 1. Select every wrestler on the team.
 2. Set the shared filter, for example **Team Move:** `double`.
-3. **Find Clips** to confirm the total.
-4. **Generate Reel**.
+3. Click **Find Clips** to check the total.
+4. Click **Generate Reel**.
 
-Each wrestler gets an independent reel and independent latest pointer. One
-athlete with no matching sequences fails only that athlete; the rest continue.
+Each wrestler gets an independent reel. If one athlete has no matching
+exchanges, only that athlete is marked failed; the rest still finish.
 
-## Troubleshooting
+## If something goes wrong
 
-| Symptom | Fix |
+| What you see | What to do |
 | --- | --- |
-| "Select at least one wrestler." | Check a wrestler box. |
-| Find returns no matches | Clear filters and retry; ties are exact, moves are substrings. |
+| "Select at least one wrestler." | Tick a wrestler box. |
+| Find returns no matches | Clear the filters and try again. Ties must match exactly; move filters match part of a name. |
 | "Set a Tie Up, Team Move, or Opponent Move…" | Add at least one content filter. |
 | "No compiled data for …" | Tabulate that wrestler's matches first. |
-| Reel fails with "No clips were successfully extracted" | Source videos are missing from `vids/taged/`, or the time ranges are invalid. Re-tabulate. |
-| Batch has partial failures | Read the per-wrestler `✗` line; usually no matching rows or missing compiled data. |
-| Reel plays but the segment order looks wrong | Rows follow the query order; use a narrower filter or an origin-pinned API request to control order. |
-| Disk fills up | Delete old reel versions; `tmp/clip_gen_*` is cleaned on success. See [[Operations]]. |
+| "No clips were successfully extracted" | The source film is missing, or the time ranges no longer make sense. Tabulate again. |
+| Part of a batch failed | Read the per-wrestler line. Usually that athlete has no matching exchanges or no tabulated data. |
+| The segments are in an unexpected order | The reel follows the order of the matched list. Use a narrower filter to shorten it. |
+| The disk fills up | Delete old reel versions, and ask your administrator to check free space. See [[Operations]]. |
 
 ---
 

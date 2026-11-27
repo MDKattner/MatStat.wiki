@@ -1,141 +1,123 @@
 # Review & Fix
 
-**Review & Fix** edits already-tagged matches. Use it when a sequence was
-mistimed, miscoded, missing, or when the match result/date is wrong. It rewrites
-the tagged video's metadata and can re-tabulate immediately.
+**Review & Fix** changes a match you have already logged. Use it when an exchange
+was mistimed or miscoded, when one is missing, or when the result or date is
+wrong. You can save the correction on its own, and tabulate again from the same
+page.
 
-> **Audience:** Coaches and data-entry users.
+> **Who this page is for:** coaches and data-entry staff.
 
-![Review & Fix with a tagged match selected and its sequences listed](images/review-fix.png)
+![Review & Fix with a logged match selected and its exchanges listed](images/review-fix.png)
 
 ## What you can change
 
 - Main wrestler, opponent, result, and match date.
-- Sequence times, attacking/defending, ties, moves, and scores.
-- Add, update, or delete individual sequences.
-- Delete the tagged video entirely.
+- The times, attacking or defending, position, moves, and scores of any exchange.
+- Add, change, or remove individual exchanges.
+- Delete the logged match entirely.
 
-You cannot edit the compiled database directly. Fix the tagged video, then
-re-tabulate.
+Tabulated results are never edited directly. Fix the logged match, then tabulate.
 
 ## Open a match
 
 1. Open **Review & Fix**.
-2. Pick a video under **Logged Videos**. The list comes from `vids/taged/`, not
-   from the compiled database.
-3. The tab loads the embedded title, result, date, and all sequences into the
-   editor. The player loads the tagged preview.
+2. Pick a match under **Logged Videos**. This list is every match you have
+   logged, not just the ones in the latest report.
+3. The title, result, date, and all exchanges load into the editor, and the
+   player loads the film.
 
-The status line reports how many logged videos exist.
+The status line tells you how many logged matches you have.
 
-## Edit match metadata
+## Change the match details
 
 Change **Main Wrestler**, **Opponent**, **Result**, or **Match date** in the
-right-hand card. The **Will log as:** preview updates immediately and shows the
-title that will be embedded, using the same rules as [[Log Match]].
+right-hand card. The **Will log as:** preview updates as you type and shows the
+name the match will carry, using the same rules as [[Log Match]].
 
-Metadata edits alone do not require sequence changes.
+Changing only these details is fine; you do not have to touch the exchanges.
 
-## Edit a sequence
+## Change an exchange
 
-1. Click a sequence under **Logged Sequences**.
-2. Its values load into **Sequence Details**; the row is highlighted.
-3. Change times, position, moves, or scores.
+1. Click an exchange under **Logged Sequences**.
+2. Its values load into **Sequence Details**, and the row is highlighted.
+3. Change the times, position, moves, or scores.
 4. Click **Update Sequence** or press **Enter**.
 
-The sequence list re-sorts by start time after an update.
+The list re-sorts by start time after the update.
 
-### Add a sequence
+### Add an exchange
 
-Set the times and details, then click **Add Sequence** (or press **Enter** with
-no row selected). The **Sequence Review** dialog lets you **Re-do Sequence** or
-**New Sequence**.
+Set the times and details, then click **Add Sequence**, or press **Enter** with
+no row selected. The **Sequence Review** dialog gives you **Re-do Sequence** to
+go back and adjust, or **New Sequence** to keep it.
 
-### Delete a sequence
+### Remove an exchange
 
-Select it and click **Delete Sequence**. Confirm the dialog.
+Select it, click **Delete Sequence**, and confirm.
 
-### Constraints
+### Rules for times
 
-- Start must be before end.
-- A sequence may not overlap any other sequence in the match.
-- Times must stay inside the video duration.
-- A new sequence is inserted in chronological order.
+- The start must be before the end.
+- An exchange cannot overlap another one in the same match.
+- Every time must fall inside the film's length.
+- New exchanges are inserted in time order.
 
-## Re-log the match
+## Save the corrected match
 
-Click **Re-log Match**. The job chooses one of two modes:
+Click **Re-log Match**. The app rebuilds the logged match with your changes. If
+you changed any exchange, it rewrites the match's recorded exchanges as well. If
+you changed only the match details, it updates those and leaves the exchanges
+alone.
 
-| Situation | Mode | What happens |
-| --- | --- | --- |
-| You changed sequences | `ffmpeg_copy` | Rebuilds filler and real chapters, then stream-copy remuxes the video with the new metadata. |
-| No sequences in the editor | `mkvpropedit` (or fallback) | Edits title/date/result only, preserving existing chapters. |
+This can take a minute or two on a full match. The status line says when it is
+done and reminds you to tabulate.
 
-The status line names the mode, for example:
+### Re-tabulate after saving
 
-```text
-Re-logged: demo_alex_vs_jordan.mkv via metadata-only edit (run Tabulate to refresh stats)
-```
+Two checkboxes decide whether the app tabulates for you:
 
-### Re-tabulate after re-logging
+- **Re-tabulate all sequences after re-logging** — tabulates as soon as the save
+  finishes.
+- **Re-tabulate stats after deleting this video** — tabulates after a delete.
 
-Two checkboxes control follow-up work:
+If you leave **Re-tabulate** off, the status warns that the results are out of
+date. Run **Tabulate All Logged Matches** in [[Tabulate & Report]] before you
+search or produce a report.
 
-- **Re-tabulate all sequences after re-logging** — runs a full compile when the
-  re-log finishes.
-- **Re-tabulate stats after deleting this video** — runs a full compile after a
-  delete.
+## Delete a logged match
 
-If you leave **Re-tabulate** unchecked, the status says stats are stale. Run
-**Tabulate All Logged Matches** in [[Tabulate & Report]] before searching or
-reporting.
-
-```mermaid
-flowchart LR
-    A[Select tagged video] --> B{What changed?}
-    B -->|Metadata only| C[mkvpropedit edit]
-    B -->|Sequences| D[ffmpeg stream-copy remux]
-    C --> E{Re-tabulate checked?}
-    D --> E
-    E -->|Yes| F[Compile stats]
-    E -->|No| G[Stats stale]
-```
-
-## Delete a tagged video
-
-1. Select the video.
+1. Select the match.
 2. Click **Delete Video**.
-3. Decide whether to check **Re-tabulate stats after deleting this video**.
+3. Decide whether to tick **Re-tabulate stats after deleting this video**.
 4. Confirm.
 
-The video and its cached preview are removed. If you did not re-tabulate, the
-compiled database still contains that match until the next tabulation. The
-confirmation dialog warns you.
+The match and its preview are removed. If you did not re-tabulate, the deleted
+match stays in the results until the next tabulation, and the confirmation
+dialog warns you about that.
 
-Deleting a tagged video is permanent. Keep a backup if the film matters; see
-[[Operations]].
+Deleting is permanent. If the film matters, keep a backup; see [[Operations]].
 
-## When to use Review & Fix vs. re-logging from scratch
+## Fix in place, or start over?
 
-| Situation | Best tool |
+| Situation | Better choice |
 | --- | --- |
-| One sequence has the wrong move | **Review & Fix** |
-| Match date or result was wrong | **Review & Fix** |
-| The tagged title has the wrong wrestler | **Review & Fix** |
-| The source video was replaced with a better encode | Delete the tagged file, upload the new source, log again |
-| The upload itself was wrong | Delete the untagged file in [[Log Match]], then upload again |
+| One exchange has the wrong move | Fix it here. |
+| The date or result was wrong | Fix it here. |
+| The match was logged under the wrong wrestler | Fix the wrestler here. |
+| You have a better copy of the film | Delete the logged match, upload the new file in [[Log Match]], and log it again. |
+| You uploaded the wrong file | Delete it in [[Log Match]] and upload again. |
 
-## Troubleshooting
+## If something goes wrong
 
-| Symptom | Fix |
+| What you see | What to do |
 | --- | --- |
-| No videos listed | `vids/taged/` is empty, or you are pointed at the wrong data root. |
-| "Sequence overlaps another sequence." | Adjust the times so ranges do not intersect. |
-| Re-log succeeds but analysis is unchanged | Re-tabulate; only the video changed. |
-| Re-log fails with a duration error | The tagged file is corrupt or truncated. Restore it from backup and re-tag from the original source. |
-| Re-log chooses metadata-only unexpectedly | The editor had zero sequences. Add sequences before re-logging if you intended a rewrite. |
-| Delete succeeded but report still shows the match | The report/compiled data is stale; tabulate and regenerate. |
-| "Tagged video already exists" when logging | The match is still in `vids/taged/`. Re-tag here or delete it first. |
+| No matches listed | Nothing has been logged yet, or you are connected to the wrong server. |
+| "Sequence overlaps another sequence." | Adjust the times so the ranges do not touch. |
+| The save worked but the results did not change | Tabulate. Saving only updates the match. |
+| A duration error when saving | The film is damaged or incomplete. Restore it from a backup and log the original again. |
+| The save updated the details but not the exchanges | The editor had no exchanges loaded. Open the match and add them before saving. |
+| A deleted match is still in the report | Tabulate and generate the report again. |
+| "Tagged video already exists" in Log Match | The match is still logged. Fix or delete it here first. |
 
 ---
 

@@ -1,127 +1,103 @@
 # Tabulate & Report
 
-**Tabulate & Report** has two cards. The first rebuilds the compiled-data
-database from every tagged video. The second builds the multi-sheet Excel
-workbook from that database. Run them in that order.
+**Tabulate & Report** has two cards. The first turns your logged matches into the
+season's results. The second builds the Excel workbook from those results. Run
+them in that order.
 
-> **Audience:** Coaches and data-entry users.
+> **Who this page is for:** coaches and data-entry staff.
 
 ![Tabulate & Report after compiling six matches and generating a workbook](images/tabulate-report.png)
 
 ## Why tabulate?
 
-Tagging stores data in video chapters. Analysis needs rows. Tabulation reads each
-tagged video's title and chapters, enriches every sequence with match result,
-match date, net points, and adjusted net points, then stores the rows in one
-SQLite database per installation.
+Logging a match records what happened on one film. Tabulating gathers every
+logged match into one set of per-wrestler results, adds the match result and
+date, calculates points, and keeps the totals current. Until you tabulate, no
+other tab sees a new or corrected match.
 
-```mermaid
-flowchart LR
-    V[Tagged videos] --> P[Parse title + chapters]
-    P --> S[Split by wrestler]
-    S --> D[Dual mode?<br/>swap perspective]
-    D --> E[Enrich points + date + result]
-    E --> C[(stats/wrestler_data/matstat.db)]
-    C --> R[Team_Stats workbook]
-```
-
-## Card 1 — Tabulate Sequences
+## Card 1 — Tabulate sequences
 
 1. Click **Tabulate All Logged Matches**.
-2. Watch progress and the per-wrestler result list.
+2. Watch the progress bar and the per-wrestler list.
 3. Read the status:
-   - `Complete. N videos processed.` — success.
-   - `No logged matches found.` — `vids/taged/` is empty.
-4. Review the **Tabulation Errors** block if present. Errors name the file that
-   failed and do not silently disappear.
+   - `Complete. N videos processed.` means it worked.
+   - `No logged matches found.` means nothing has been logged yet.
+4. Read the **Tabulation Errors** block if one appears. It names the match that
+   failed, and the failure stays visible until you fix it.
 
-**Cancel** requests cancellation. A cancelled run writes no rows: the database
-keeps the previous successful compile.
+**Cancel** stops the run and keeps the previous results. A cancelled run never
+leaves a half-updated season behind.
 
-### What gets included
+### What gets counted
 
-- Every non-hidden file in `vids/taged/`.
-- The title is parsed into main wrestler, optional opponent, and result.
-- In dual mode, each sequence is also perspective-swapped and added to the
-  opponent's rows **when the opponent is in the roster**.
-- A wrestler named in a video but absent from `cfg/Wrestlers.json` is skipped
-  with a warning; existing data for that name is preserved.
+- Every logged match in your library.
+- In a dual match, both wrestlers get their own results when the opponent is on
+  your roster.
+- A name that is not on the roster is skipped with a warning. Results already
+  held for that name are kept.
 
-### Conflict protection
+### If two matches disagree
 
-Before committing, MatStat compares existing rows with the new results. If an
-existing row contradicts the new match result for the same match, tabulation
-aborts and reports a `MatchOutcomeConflictError` rather than silently flipping a
-`W` to an `L`. Fix the tagged video in [[Review & Fix]], then re-tabulate.
+Suppose an older result says Alex Carter lost a match, and the newly logged film
+says Alex won. Tabulation stops and reports the conflict instead of quietly
+turning the loss into a win. Correct the match in [[Review & Fix]] and run it
+again.
 
-The API exposes a `force` flag (`POST /api/compile-stats {"force": true}`) for
-deliberate overrides; the UI always runs the safe path.
+### If you change the ruleset
 
-### Ruleset provenance
+Changing the active ruleset in the [[Configuration Editor]] does not rewrite
+points that were already calculated. A banner on the page reminds you that the
+results are out of date. Tabulate again to apply the new scoring.
 
-Tabulation records the active ruleset name and hash in the database (and in
-`stats/wrestler_data/manifest.json`). If you later change the active ruleset, the
-header banner warns that compiled data is stale. **Stored points are not
-rewritten**; re-tabulate to apply the new ruleset.
-
-## Card 2 — Generate Report
+## Card 2 — Generate report
 
 1. Click **Generate Report**.
 2. Wait for `Report generated: Team_Stats_<timestamp>.xlsx`.
-3. Click **Download …** to save the workbook. A **Download latest report** link
-   also appears for the current `Team_Stats_latest.xlsx`.
+3. Click **Download …** to save the workbook. **Download latest report** always
+   fetches the newest one.
 
-The freshness line shows when the latest report was generated, how many
-wrestlers it contains, and which ruleset was active.
+The freshness line shows when the workbook was generated, how many wrestlers it
+covers, and which ruleset was active.
 
-Reports are written to `stats/reports/` with a timestamp, and
-`Team_Stats_latest.xlsx` is a symlink to the newest successful workbook. If a
-sheet fails, the run is **partial**, the previous report is kept, and the failed
-sheets are listed. Cancelling also keeps the previous report.
+If a sheet fails, the run is reported as partial and the previous workbook is
+kept. Cancelling also keeps the previous workbook, so a failed attempt never
+costs you the last good report.
 
-## Workbook contents
+## What is in the workbook
 
 | Sheet | Contents |
 | --- | --- |
-| **Read Me** | Generated-at timestamp, app version, active ruleset and hash, pin bonus, wrestler/match counts, date range, source wrestlers, and column definitions. |
-| **Team Summary** | One row per wrestler: matches, net and adjusted points per match, attacks/defenses per match, pins, times pinned, plus population z-scores, and a **Team Mean** row. |
-| **Match Outcomes** | Matches, W/L, unrecorded, recorded, win rate, pins by the wrestler, and times the wrestler was pinned. |
-| **`<Wrestler>`** | One sheet per wrestler with the Initiation, Rates, Defense, and related report blocks. |
+| **Read Me** | When the report was made, the app version, the active ruleset, the pin bonus, how many wrestlers and matches are included, the date range, and short column definitions. |
+| **Team Summary** | One row per wrestler: matches, net and adjusted points per match, attacks and defences per match, pins, times pinned, and how each wrestler compares with the team. |
+| **Match Outcomes** | Matches, wins, losses, matches without a result, win rate, pins made, and times pinned. |
+| **`<Wrestler>`** | One sheet per wrestler with the initiation, rates, defence, and related blocks. |
 
-Column meanings are defined in [[Mathematics]]. The **Read Me** sheet repeats
-the short definitions so a workbook is self-describing when shared.
+Column meanings are explained in [[Mathematics]]. The **Read Me** sheet repeats
+the short definitions so a workbook still makes sense when you share it.
 
-### Freshness and scope
+The workbook covers the whole roster. For a filtered view, use [[Search]];
+scoping by team, date, or result is not applied when the workbook is built.
 
-- The workbook covers the **full roster** by default. Team/date/result scope
-  filters are not applied at generation time; filter the sheet or use
-  [[Search]] for a scoped view.
-- `GET /api/reports/latest` returns the metadata shown in the freshness line.
-- `GET /api/reports/{file}` downloads a workbook; `Team_Stats_latest.xlsx` is a
-  valid target.
+## After every match day
 
-## Recommended routine
+1. Log the new matches in [[Log Match]].
+2. Click **Tabulate All Logged Matches**.
+3. Click **Generate Report**.
+4. Check that **Read Me** shows the ruleset and date range you expect.
+5. Download the workbook if it is going into a report or email.
 
-After every practice or dual:
+## If something goes wrong
 
-1. Tag the new matches in [[Log Match]].
-2. **Tabulate All Logged Matches**.
-3. **Generate Report**.
-4. Spot-check **Read Me** for the expected ruleset and date range.
-5. Download or archive the workbook if it is going into a report.
-
-## Troubleshooting
-
-| Symptom | Cause / fix |
+| What you see | What to do |
 | --- | --- |
-| "No logged matches found." | `vids/taged/` is empty; log a match first. |
-| "No wrestler data files found…" | You clicked **Generate Report** before a successful tabulation. |
-| A wrestler shows `0 sequences (nothing stored)` | No tagged video maps to that roster name. Check spelling and the video title. |
-| Tabulation aborts with a conflict | Two videos disagree about a match result. Open [[Review & Fix]]. |
-| Banner says compiled data uses another ruleset | Expected after a ruleset change; re-tabulate to apply it. |
-| Report is "incomplete; previous report kept" | One or more sheets failed. Read the errors, fix the source data, and regenerate. |
-| Report shows old dates after tagging | You did not re-tabulate, or you are looking at an older timestamped file. |
+| "No logged matches found." | Nothing has been logged yet. Log a match first. |
+| "No wrestler data files found…" | You clicked **Generate Report** before a successful tabulation. Tabulate first. |
+| A wrestler shows `0 sequences (nothing stored)` | No logged match matches that roster name. Check the spelling of the name and of the match title. |
+| Tabulation stops with a conflict | Two films disagree about the result. Open [[Review & Fix]] and correct one. |
+| A banner says the results use another ruleset | Expected after a ruleset change. Tabulate again. |
+| The report is "incomplete; previous report kept" | A sheet failed. Read the error, fix the cause, and generate again. |
+| New matches are missing from the report | You did not tabulate, or you downloaded an older timestamped file. |
 
 ---
 
-Next: [[Search]] to query the compiled rows, or [[Combine Clips]] to cut film.
+Next: [[Search]] to query the results, or [[Combine Clips]] to cut film.

@@ -1,91 +1,53 @@
 # User Manual
 
-This is the guide for coaches, film coordinators, and data-entry staff. It
-covers the browser workflows only. Installation and server maintenance live in
-[[Deployment]] and [[Operations]]; the HTTP API is documented in
-[[API Reference]].
+This is the guide for coaches, film coordinators, and data-entry staff. It covers
+the browser workflows only. Installation and server care live in [[Deployment]]
+and [[Operations]]; the HTTP API is documented in [[API Reference]].
 
-New here? Read [[Getting Started]] first, then come back for the workflow page
-you need.
+New here? Read [[Getting Started]] first, then come back to the page you need.
 
-## The daily loop
+## A normal week
 
-```mermaid
-flowchart LR
-    A[Upload match video] --> B[Log Match]
-    B --> C[Tabulate]
-    C --> D[Generate Report]
-    C --> E[Search / Reels]
-    C --> F[Pattern Map / Trends]
-    B --> G[Review & Fix]
-    G --> C
-```
-
-1. **Upload** the match into the untagged pool.
-2. **Log Match** to embed sequence chapters into the video.
-3. **Tabulate & Report** to rebuild the compiled database and the Excel workbook.
+1. **Upload** the new match film in **Log Match**.
+2. **Log Match** to mark each scoring exchange.
+3. **Tabulate & Report** to add the new matches to the season's results and
+   build the workbook.
 4. **Search**, **Combine Clips**, **Pattern Map**, and **Trends** to study the
-   result.
-5. **Review & Fix** when a sequence was mistimed or miscoded; then re-tabulate.
+   results.
+5. **Review & Fix** when something was mistimed or miscoded, then tabulate
+   again.
 
-## Workflow pages
+Most staff do steps 1 to 3 after every dual or practice, then dip into the
+analysis tabs before the next one.
 
-| Page | Use it when… | Main output |
+## Where each job lives
+
+| Page | Use it when… | What you get |
 | --- | --- | --- |
-| [[Log Match]] | A new match needs tagging | Tagged MKV in `vids/taged/` |
-| [[Tabulate & Report]] | Tagged matches changed, or you need the workbook | Compiled rows + `Team_Stats_*.xlsx` |
-| [[Combine Clips]] | You need film of a position or move | Reel in `vids/clips/` |
-| [[Search]] | You need to find and export sequences | On-screen results / CSV |
-| [[Pattern Map]] | You want to compare move profiles | PCA scatter / optional reel |
-| [[Trends]] | You want a season points chart | Line chart |
-| [[Review & Fix]] | A logged match needs editing | Rewritten tagged MKV |
-| [[Configuration Editor]] | The roster or vocabulary changed | Updated `cfg/` JSON |
+| [[Log Match]] | A new match needs tagging | A logged match in your video list |
+| [[Tabulate & Report]] | Logged matches changed, or you need the workbook | Refreshed results and a report |
+| [[Combine Clips]] | You need film of a position or move | A highlight reel |
+| [[Search]] | You need to find and export exchanges | On-screen results or a CSV file |
+| [[Pattern Map]] | You want to compare move profiles | A scatter plot, with an optional reel |
+| [[Trends]] | You want a season chart | A points chart |
+| [[Review & Fix]] | A logged match needs editing | A corrected logged match |
+| [[Configuration Editor]] | The roster or vocabulary changed | Updated shared setup |
 
-## What each tab needs before it works
+## What each tab needs before it shows anything
 
-| Tab | Requires |
+| Tab | Needs |
 | --- | --- |
-| Log Match | Roster, moves, ties, ruleset outcomes |
-| Tabulate & Report | At least one tagged video; roster |
-| Search | Compiled data |
-| Combine Clips | Compiled data |
-| Pattern Map | Compiled data |
-| Trends | Compiled data with match dates |
-| Review & Fix | Tagged videos |
+| Log Match | A roster, moves, ties, and score codes |
+| Tabulate & Report | At least one logged match |
+| Search | Tabulated results |
+| Combine Clips | Tabulated results |
+| Pattern Map | Tabulated results |
+| Trends | Tabulated results with match dates |
+| Review & Fix | At least one logged match |
 | Config Editor | Nothing beyond a reachable server |
 
-If a tab looks empty, run **Tabulate & Report** first. If it is still empty,
-see [[Troubleshooting]].
-
-## The data model in one picture
-
-```mermaid
-flowchart TB
-    subgraph Source of truth
-        V[Tagged video<br/>chapter per sequence]
-    end
-    subgraph Derived
-        C[Compiled database]
-        R[Team_Stats workbook]
-        S[Search results]
-        P[PCA figure]
-        T[Trend figure]
-        H[Highlight reel]
-    end
-    V -->|Tabulate| C
-    C -->|Generate Report| R
-    C --> S
-    C --> P
-    C --> T
-    C --> H
-```
-
-- The **video is authoritative**. Compiled rows are not edited directly; fix the video
-  through **Review & Fix** and re-tabulate.
-- **Points are stored, not recomputed on load.** Changing the active ruleset
-  does not rewrite old rows; it marks the data stale until the next tabulation.
-- **Origins** (`video.mkv:chapter`) identify rows across search, export, and
-  reel generation.
+If a tab looks empty, run **Tabulate & Report** first. If it is still empty, see
+[[Troubleshooting]].
 
 ## Keyboard and browser conventions
 
@@ -97,27 +59,26 @@ flowchart TB
 | Add sequence (Log Match) | **Enter** |
 | Add or update sequence (Review & Fix) | **Enter** |
 
-Shortcuts are ignored while typing in an input, and while the tab is hidden.
-The video player uses progressive HLS, so playback can begin a few seconds after
-you select a video even while the rest of the file is still transcoding.
+Shortcuts are ignored while you are typing in a field, and while the browser tab
+is in the background. A preview can take a few seconds to start while MatStat
+prepares the film for streaming.
 
-Controls show a visible outline when reached with **Tab**, so keyboard focus is
+Controls show an outline when you reach them with **Tab**, so keyboard focus is
 easy to follow. Long jobs report progress in the status line as well as in the
 progress bar.
 
-**Readability.** The theme selector lives in **Config Editor → Appearance** and
-changes only your browser. Besides the colour themes it offers **High Contrast
-(dark)** and **High Contrast (light)**, which use black or white backgrounds and
-hard borders and clear WCAG AA by a wide margin. If your operating system has
-"increase contrast" switched on, the app picks the matching High Contrast theme
-automatically until you choose something else. See
-[[Configuration Editor#Appearance]] for the full behaviour.
+**Readability.** The theme selector sits at the top of the **Config Editor** and
+changes only your browser. It includes **High Contrast (dark)** and **High
+Contrast (light)** for projectors, bright rooms, and anyone who finds the regular
+themes hard to read. The app also follows your computer's dark-mode and
+"increase contrast" settings until you pick a theme yourself. See
+[[Configuration Editor#Appearance]].
 
 ## Logging out and sessions
 
-Only one session is active at a time. Signing in on a second device is rejected
-until the first session logs out or expires (default 12 hours). The **Log out**
-button is in the header.
+Only one session is active at a time. Signing in on a second device is refused
+until the first session logs out or expires (12 hours by default). The **Log
+out** button is in the header.
 
 ---
 

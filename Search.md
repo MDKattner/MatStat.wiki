@@ -1,108 +1,99 @@
 # Search
 
-**Search** filters the compiled sequence rows across one or more wrestlers,
-lists the matches, previews a sequence in place, and exports the current query
-as CSV.
+**Search** finds exchanges across one or more wrestlers. It lists what matched,
+plays a matched exchange in place, and can save the results as a spreadsheet.
 
-> **Audience:** Coaches and data-entry users.
+> **Who this page is for:** coaches and data-entry staff.
 
 ![Search results for one wrestler, with a sequence previewing in the player](images/search.png)
 
-## Before searching
+## Before you search
 
-Search reads `stats/wrestler_data/matstat.db`, not tagged videos. Run
-**Tabulate All Logged Matches** in [[Tabulate & Report]] after logging or editing
-matches. The wrestler list comes from `cfg/Wrestlers.json` (plus any compiled
-names missing from the roster), so the selector is populated before the first
-compile; a wrestler with no compiled rows simply returns no matches.
+Search works from tabulated results, not from the film. If you have just logged
+or corrected a match, run **Tabulate All Logged Matches** in
+[[Tabulate & Report]] first.
+
+The wrestler list comes from your roster. A wrestler with no tabulated matches
+will appear but return nothing.
 
 ## Filters
 
-The panel is shared with [[Combine Clips]], so the controls behave the same on
-both pages.
+The filter panel is shared with [[Combine Clips]], so the controls work the same
+on both pages.
 
-| Control | Effect |
+| Control | What it does |
 | --- | --- |
-| **Wrestlers:** | One or more athletes. The team dropdown narrows the checkbox list. Empty selection is not allowed by Search. |
+| **Wrestlers:** | One or more athletes. The team dropdown narrows the checkbox list. Search needs at least one. |
 | **Attack/Defense:** | `All`, `Attacking`, or `Defending`. |
-| **Tie Up:** | Exact tie/position match on the main wrestler's side. |
-| **Team Move:** | Substring match against the main wrestler's moves by default. |
-| **Opponent Move:** | Substring match against the opponent's moves. |
-| **Min Adj. Pts / Max Adj. Pts:** | Inclusive range on adjusted net points (unbounded unless you enter a value). |
+| **Tie Up:** | The main wrestler's starting position. Must match exactly. |
+| **Team Move:** | Part of a move name used by the main wrestler. |
+| **Opponent Move:** | Part of a move name used by the opponent. |
+| **Min Adj. Pts / Max Adj. Pts:** | An optional range of adjusted points. Leave a box empty for no limit on that end. |
 
-In dual-wrestler matches, `Tie Up:` filters the main wrestler's half of the
-stored `yours:theirs` value. The API supports opponent tie, exact move matching,
-date range, result, raw points, duration, sorting, pagination, and explicit
-origins; the Search UI exposes the common subset. See [[API Reference]] for the
-full `QuerySpec`.
+Move filters match part of a name, so `double` also finds `blast double`. Tie
+filters are exact, so `collar tie` will not find `collar tie (left)`.
 
 ## Run a search
 
 1. Select at least one wrestler.
-2. Set any filters.
+2. Set any filters you need.
 3. Click **Search**.
 
 The status line reports `Found N match(es)` or `No matches found.` Each result
-row shows:
+row looks like this:
 
 ```text
 Alex Carter | demo_alex_vs_jordan.mkv [0:06-0:12] A | collar tie | double | +3 pts | W
 ```
 
-| Field | Meaning |
+| Part | Meaning |
 | --- | --- |
-| Wrestler | Whose compiled row matched |
-| Video | Source tagged file |
-| `[start-end]` | Sequence time range |
+| Wrestler | Whose result matched |
+| Video | The match film |
+| `[start-end]` | The exchange's time range |
 | `A` / `D` | Attacking / defending |
-| Tie-up | Main wrestler's starting position |
-| Moves | First three main-wrestler moves |
+| Tie-up | The main wrestler's starting position |
+| Moves | The first three moves by the main wrestler |
 | Points | Adjusted net points |
 | Result | `W`, `L`, or blank |
 
-Click a row to load the tagged video in the preview player and seek to the
-sequence start. Rows from different videos swap the player source automatically.
+Click any row to open that match in the player and jump to the start of the
+exchange. Rows from a different film reload the player automatically.
 
-## Export CSV
+## Save the results as CSV
 
 1. Run the search you want.
 2. Click **Export CSV**.
 
-The download is named `search_results.csv` and contains:
+The file is called `search_results.csv`. It contains the wrestler, the video, the
+time range, attacking or defending, the tie-up, both move lists, and adjusted
+points.
 
-```text
-wrestler,origin,video,start_time,end_time,attacking,tie_up,team_moves,opponent_moves,adjusted_net_points
-```
+The export repeats the filters you currently have set, so check the panel before
+clicking. If you changed a filter after searching, the file will follow the new
+filter rather than the list on screen.
 
-Two details matter:
+## Ways to search
 
-- Export **re-runs the current filters** against the server. If you change a
-  filter after searching, the export reflects the new filter, not the old result
-  list.
-- `origin` is the stable row key (`video.mkv:chapter-index`). It is the safest
-  column to join against another extract.
+- **Find a position:** leave the moves blank, set only **Tie Up:**, and read
+  down the list.
+- **Find a technique:** put part of the name in **Team Move:**, such as `double`.
+- **Find scoring exchanges:** set **Min Adj. Pts** to `1` or higher.
+- **Compare athletes:** select several wrestlers. Every row still names the
+  wrestler it belongs to.
+- **Turn a search into film:** [[Combine Clips]] uses the same filters. Use
+  **Find Clips** there when you want a reel rather than a table.
 
-## Search strategy
+## If something goes wrong
 
-- **Find a position:** leave moves blank and set only **Tie Up:**, then scan the
-  list.
-- **Find a technique:** set **Team Move:** to a substring such as `double`.
-- **Find scoring runs:** narrow **Min Adj. Pts** to `1` or higher.
-- **Compare athletes:** select several wrestlers; results are grouped by the
-  order the server returns and include the wrestler name on every row.
-- **Turn a search into film:** the same filters drive [[Combine Clips]]; use
-  **Find Clips** there when you want the reel rather than the table.
-
-## Troubleshooting
-
-| Symptom | Fix |
+| What you see | What to do |
 | --- | --- |
-| "Select at least one wrestler." | Check at least one box. |
-| A wrestler is missing from the list | Check `cfg/Wrestlers.json`; the list is the roster plus compiled names. Tabulating does not add a name that is absent from both. |
-| No results with an obviously valid match | Move filters are substrings but ties are exact. Clear filters and search again. |
-| Export says "Run a search first." | Run a search before exporting. |
-| Preview shows the wrong position | The preview seeks to the server's start time; confirm the row's time range. |
-| Results do not change after editing a match | Re-tabulate; Search reads the compiled database, not videos. |
+| "Select at least one wrestler." | Tick at least one box. |
+| A wrestler is missing from the list | Add them in the [[Configuration Editor]] and reload. |
+| No results for a match you know exists | Clear the filters and try again. Ties must match exactly. |
+| "Run a search first." when exporting | Run a search before clicking **Export CSV**. |
+| The preview starts in the wrong place | Check the time range on the row you clicked. |
+| Results do not change after editing a match | Tabulate again. Search reads the tabulated results, not the film. |
 
 ---
 

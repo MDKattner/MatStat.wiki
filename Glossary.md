@@ -1,100 +1,63 @@
 # Glossary
 
-Terms below use MatStat's meaning, which sometimes differs from everyday
-wrestling usage. Each entry links to the page that explains the workflow.
+These are the words MatStat uses. A few of them mean something slightly
+different here than they do in the room, so each entry links to the page that
+explains the job.
 
-## Film and files
+## Matches and exchanges
 
-| Term | Meaning |
-| --- | --- |
-| **Data root** | The directory containing `cfg/`, `vids/`, `stats/`, and `tmp/`. Set by `MATSTAT_ROOT`; the NixOS module calls it `stateDir`. |
-| **Untagged video** | An uploaded file in `vids/untaged/`. It has no MatStat metadata yet. |
-| **Tagged video** | A file in `vids/taged/`. Logging wrote chapter metadata into it; it is the source of truth for that match. |
-| **Chapter** | An MKV chapter covering one sequence. MatStat also inserts filler chapters so the timeline has no gaps. |
-| **Origin** | A row identifier shaped `video.mkv:chapter-index`, e.g. `demo_alex_vs_jordan.mkv:7`. Origins are used to pin an exact result set for export or reel generation. |
-| **Reel** | A generated highlight video in `vids/clips/`, named `<base>_<timestamp>.mkv`. |
-| **Latest pointer** | A symlink named `<base>_latest.mkv` pointing at the newest successful reel version. |
-| **Preview** | A progressive HLS transcode under `tmp/preview/`. Previews are disposable and rebuilt on demand. |
-
-## One match, one sequence
-
-A **match** is one tagged video for one main wrestler (optionally with an
-opponent in dual mode). A **sequence** is a scored slice of that match: a start
-time, an end time, a position, moves by both wrestlers, and scorebook codes.
-
-```mermaid
-classDiagram
-    class Match {
-        filename
-        main wrestler
-        optional opponent
-        W / L / blank
-        YYYY-MM-DD
-    }
-    class Sequence {
-        start_time seconds
-        end_time seconds
-        attacking bool
-        tie_up
-        opp_tie (dual only)
-        team_moves list
-        opponent_moves list
-        team_scores list
-        opponent_scores list
-    }
-    Match "1" --> "*" Sequence
-```
+A **match** is one film logged from one wrestler's point of view, optionally with
+their opponent. An **exchange** (also called a sequence) is one scored slice of
+that match: a start time, an end time, a position, moves by both wrestlers, and
+score codes.
 
 | Term | Meaning |
 | --- | --- |
-| **Main wrestler** | The athlete whose perspective the match is logged from. Their tabulation goes into their compiled rows. |
-| **Opponent** | The other athlete. Supplying one enables **dual-wrestler mode**. |
-| **Dual-wrestler mode** | Logging both wrestlers in one pass. The video title becomes `main / opponent`, with `(W)` on the winner. |
-| **Attacking** | The main wrestler is the aggressor in this sequence (shot, chain, finish). |
+| **Main wrestler** | The athlete whose side of the match you are logging. Their results are the ones the match counts toward. |
+| **Opponent** | The other athlete. Adding one turns on dual-wrestler mode. |
+| **Dual-wrestler mode** | Logging both wrestlers in one pass. The match is named `main / opponent`, with `(W)` on whoever won. |
+| **Attacking** | The main wrestler is pressing the action in this exchange. |
 | **Defending** | The main wrestler is countering or escaping. |
-| **Tie-up / position** | The starting position, e.g. `collar tie`, `underhook`, `front headlock`. In dual mode it is stored as `yours:theirs`. |
-| **Move** | A technique from the configured move list, e.g. `double`, `sprawl`, `go behind`. Empty selections are stored as `nothing`. |
-| **Scorebook code** | A ruleset outcome code, e.g. `T` (takedown), `E` (escape), `N2` (two nearfall), `PIN`. Empty selections are stored as `None`. |
-| **Count / multiplicity** | A selected move or score can be logged more than once in one sequence with the count spinner. It is stored as repeated entries. |
+| **Tie-up / position** | The starting position, such as `collar tie`, `underhook`, or `front headlock`. |
+| **Move** | A technique from the move list, such as `double`, `sprawl`, or `go behind`. Leaving the list empty records `nothing`. |
+| **Score code** | A code from the active ruleset, such as `T` (takedown), `E` (escape), `N2` (nearfall), or `PIN`. Leaving the list empty records `None`. |
+| **Count** | How many times a move or score happened in one exchange. Two attempts at the same move are logged with a count of 2. |
+| **Untagged video** | A film you have uploaded but not yet logged. |
+| **Tagged video** | A match you have logged. It appears under **Logged Videos** in [[Review & Fix]]. |
+| **Reel** | A highlight film built from matched exchanges or a Pattern Map selection. |
+| **Preview** | The player inside MatStat. It takes a few seconds to prepare a film the first time. |
 
-## Scoring and data
-
-| Term | Meaning |
-| --- | --- |
-| **Ruleset** | A named map of outcome code → points, plus `pin_points`. The default ruleset is **Folkstyle**. |
-| **Active ruleset** | The ruleset selected in the Config Editor. It is used for new tabulations. |
-| **Net points** | The sum of the main wrestler's scoring codes minus the opponent's, per sequence. |
-| **Adjusted net points** | Net points plus situational adjustments such as the pin bonus. See [[Mathematics]]. |
-| **Pin bonus** | Extra points added to the winner of a pin, configured per ruleset (`pin_points`, default 13). |
-| **Compiled data** | Rows in `stats/wrestler_data/matstat.db`, one row per sequence per wrestler. Written by **Tabulate & Report**. |
-| **Tabulate / compile** | Read every tagged video, parse chapters, and rebuild every wrestler's rows in the database. |
-| **Stale** | The compiled manifest records a different ruleset hash than the active ruleset. A banner appears; stored points are **not** rewritten automatically. |
-| **Provenance** | Metadata about when the report or compiled data was generated, with which ruleset and app version. |
-| **Report** | `stats/reports/Team_Stats_<timestamp>.xlsx`, with `Team_Stats_latest.xlsx` as a symlink. |
-| **Unrecorded** | A match with no `W`/`L` result. It is excluded from win-rate denominators. |
-
-## Analysis and film
+## Scoring and results
 
 | Term | Meaning |
 | --- | --- |
-| **PCA** | Principal component analysis. **Pattern Map** projects move-count profiles into two dimensions. |
-| **Offensive / defensive variance** | The share of variance explained by each axis of the Pattern Map. Shown in the status line. |
-| **Scope** | Pattern Map population: `All`, `Team`, or `Wrestler`. |
-| **Layout** | Pattern Map unit: one point per **match**, or one point per **sequence**. |
-| **Rolling average window** | The number of matches averaged in the **Trends** line. |
-| **Stream copy** | Cutting clips without re-encoding. Fast and lossless, but only valid when codecs are compatible. |
+| **Ruleset** | A named set of score codes and point values, plus the pin bonus. The default is **Folkstyle**. |
+| **Active ruleset** | The ruleset chosen in the [[Configuration Editor]]. New tabulations use it. |
+| **Net points** | The main wrestler's points minus the opponent's, exchange by exchange. |
+| **Adjusted net points** | Net points plus extras such as the pin bonus. See [[Mathematics]]. |
+| **Pin bonus** | Extra points added to the winner of a pin. Set per ruleset; the default is 13. |
+| **Tabulate** | Turn every logged match into the season's per-wrestler results. Until you tabulate, other tabs do not see a new match. |
+| **Out of date (stale)** | The results were built before a setup change, usually a new ruleset. Tabulate again to refresh them. |
+| **Unrecorded** | A match with no result recorded. It counts as neither a win nor a loss. |
+| **Report** | The Excel workbook made by [[Tabulate & Report]], with a summary sheet, outcomes, and one sheet per wrestler. |
 
-## Jobs and operations
+## Analysis
 
 | Term | Meaning |
 | --- | --- |
-| **Job** | A background task (tag, compile, report, reel, retag, PCA compile, preview transcode). Jobs run in a thread pool and expose progress over HTTP and WebSocket. |
-| **Job status** | One of `queued`, `running`, `done`, `failed`, `cancelled`. Finished jobs are pruned after 5 minutes. |
-| **Re-log / retag** | Rewrite a tagged video's metadata. Sequence-free edits use `mkvpropedit`; sequence edits rewrite the file with ffmpeg stream copy. |
-| **Probe** | Public health endpoints: `/healthz` (liveness) and `/readyz` (data root, config, ffmpeg). |
-| **Session** | A single active login cookie. A second login is rejected until the first logs out or expires. |
+| **Pattern Map** | A chart that places matches or exchanges by the moves in them, so similar ones sit close together. |
+| **Scope** | Which wrestlers the Pattern Map includes: all of them, one team, or one wrestler. |
+| **Layout** | Whether the Pattern Map draws one dot per match or one per exchange. |
+| **Rolling average** | The average of the last few matches, used on the [[Trends]] chart. The window sets how many matches it covers. |
+
+## Using the app
+
+| Term | Meaning |
+| --- | --- |
+| **Session** | Your login. Only one is active at a time, so a second login is refused until the first logs out or expires. |
+| **Re-log** | Save changes to a match you have already logged, from [[Review & Fix]]. |
 
 ---
 
-See also: [[Getting Started]] for the first-run walkthrough, [[Mathematics]] for
-the formulas, and [[API Reference]] for the exact field names.
+See also: [[Getting Started]] for the first walkthrough, and [[Mathematics]] for
+how points are worked out.
